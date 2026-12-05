@@ -127,7 +127,7 @@ function tone(type,f,t0,dur,vol,dst,f2){const o=AC.createOscillator(),g=AC.creat
 function noise(t0,dur,vol,type,freq,dst,q){const s=AC.createBufferSource();s.buffer=NB;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q||1;const g=AC.createGain();env(g,t0,.005,vol,dur);s.connect(f);f.connect(g);g.connect(dst);s.start(t0);s.stop(t0+dur+.05);return f}
 const panOf=o=>o&&o.sx!==undefined?(o.sx/W)*2-1:0;
 const TC='https://www.trekcore.com/audio/';
-const REMOTE={'enterprise-phaser':[TC+'weapons/tos_phaser_1.mp3',2.2],'enterprise-shield':[TC+'explosions/tos_phasersstrikingdeflectorshields.mp3',2.4]};
+const REMOTE={'enterprise-phaser':['sounds/enterprise-phaser.mp3',2.2],'enterprise-shield':['sounds/enterprise-shield.mp3',2.4]};
 const bad={};function loadClips(){}
 function clip(n,o,vol){const r=REMOTE[n];if(!r||bad[n])return false;const a=new Audio(r[0]);a.volume=vol;a.addEventListener('error',()=>{bad[n]=1});a.play().catch(()=>{bad[n]=1});setTimeout(()=>a.pause(),r[1]*1000);return true}
 let DIST=null;function dist(){if(DIST)return DIST;DIST=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;DIST[i]=Math.tanh(x*6)}return DIST}
@@ -166,13 +166,13 @@ const THEME={
  nm(d){seq([[57,.25],[64,.25],[69,.25],[72,.25],[76,.5],[72,.25],[69,.25],[64,.5],[57,1]],(f,t0,dd,x)=>tone('triangle',f,t0,dd*1.6,.12,x),110,d)},
  sf(d){seq([[55,.5],[59,.5],[62,.5],[67,1],[66,.5],[62,.5],[64,1.5],[62,1]],pluck,120,d)}};
 let themeG=null;
-const TRACK={ent:[TC+'background/tos_bridge_1_activate.mp3',12]};let trackEl=null;
+const TRACK={ent:['sounds/enterprise.mp3',12]};let trackEl=null;
 function playTheme(s){if(!AC)return;if(trackEl){trackEl.pause();trackEl=null}if(themeG){themeG.gain.setTargetAtTime(0,AC.currentTime,.05)}
   const back=()=>{if(droneG&&AC)droneG.gain.setTargetAtTime(.22,AC.currentTime,.8)},duck=()=>{if(droneG)droneG.gain.setTargetAtTime(.06,AC.currentTime,.2)},
    synth=()=>{themeG=AC.createGain();themeG.gain.value=.9;themeG.connect(master);duck();THEME[s.a]&&THEME[s.a](themeG);setTimeout(back,4500)};
   const tr=TRACK[s.a];if(!tr){synth();return}const a=new Audio(tr[0]);a.volume=.8;let done=false;const fail=()=>{if(!done){done=true;synth()}};
   a.addEventListener('error',fail);a.play().then(()=>{done=true;trackEl=a;duck();setTimeout(()=>{if(trackEl===a){a.pause();trackEl=null;back()}},tr[1]*1000)}).catch(fail)}
-function soundOn(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;AC=new C();NB=noiseBuf();master=AC.createGain();master.gain.value=.8;const comp=AC.createDynamicsCompressor();master.connect(comp);comp.connect(AC.destination);startDrone();loadClips();if(AC.state!=='running')AC.resume().catch(()=>{})}else{AC.resume();master.gain.setTargetAtTime(.8,AC.currentTime,.1)}return true}
+let acBorn=0;function soundOn(){if(!AC){acBorn=performance.now();const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;AC=new C();NB=noiseBuf();master=AC.createGain();master.gain.value=.8;const comp=AC.createDynamicsCompressor();master.connect(comp);comp.connect(AC.destination);startDrone();loadClips();if(AC.state!=='running')AC.resume().catch(()=>{})}else{AC.resume();master.gain.setTargetAtTime(.8,AC.currentTime,.1)}return true}
 function soundOff(){if(AC)master.gain.setTargetAtTime(0,AC.currentTime,.1)}
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2200)}
 function step(dt){for(const p of P){
@@ -402,7 +402,7 @@ cv.addEventListener('pointerleave',()=>{if(!drag){hover=-1;hoverShip=null;if(!ru
 const play=document.getElementById('play');play.textContent=run?'Pause':'Play';
 play.addEventListener('click',()=>{run=!run;play.textContent=run?'Pause':'Play'});
 let sndOn=true;const sndB=document.getElementById('snd');function setSnd(v){sndOn=v;sndB.textContent=v?'Sound on':'Sound off';sndB.setAttribute('aria-pressed',v)}
-sndB.addEventListener('click',e=>{e.stopPropagation();if(sndOn&&AC&&AC.state==='running'){soundOff();setSnd(false)}else if(soundOn())setSnd(true)});
+sndB.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-acBorn<800){setSnd(true);return}if(sndOn&&AC&&AC.state==='running'){soundOff();setSnd(false)}else if(soundOn())setSnd(true)});
 const EVS=['pointerdown','pointerup','click','keydown','touchend'];const wake=()=>{if(!sndOn)return;if(!AC)soundOn();if(AC&&AC.state!=='running')AC.resume().then(()=>{if(AC.state==='running')EVS.forEach(n=>removeEventListener(n,wake,true))}).catch(()=>{});else if(AC)EVS.forEach(n=>removeEventListener(n,wake,true))};EVS.forEach(n=>addEventListener(n,wake,true));
 const spd=document.getElementById('spd');spd.addEventListener('input',()=>{speed=+spd.value;document.getElementById('spdv').textContent=speed+'×';stats()});
 cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=Math.min(3,Math.max(.45,cam.zoom*Math.exp(-e.deltaY*.0015)));applyCam();if(!run)draw()},{passive:false});
