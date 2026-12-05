@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Ramnet Lab mark</title>
+  <desc id="desc">A minimal cream black-hole ring with a single amber orbit on a transparent background.</desc>
+  <defs>
+    <mask id="orbit-mask" maskUnits="userSpaceOnUse" x="-60" y="-60" width="120" height="120">
+      <rect x="-60" y="-60" width="120" height="120" fill="white"/>
+      <circle r="32" fill="black"/>
+    </mask>
+  </defs>
+  <g transform="translate(64 64)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g mask="url(#orbit-mask)">
+      <ellipse rx="49" ry="13" transform="rotate(-24)" stroke="#F4A34F" stroke-width="3.8"/>
+    </g>
+    <circle r="30" stroke="#FFE1C5" stroke-width="5.5"/>
+    <path d="M49 0 A49 13 0 0 1 -49 0" transform="rotate(-24)" stroke="#F4A34F" stroke-width="3.8"/>
+  </g>
+</svg>
