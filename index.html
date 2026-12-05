@@ -114,7 +114,7 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 <div class="gate" id="gate"><canvas id="warp" aria-hidden="true"></canvas><div class="gi"><div><h1>Ramnet Lab system</h1><p>Quantum drive standing by</p><button id="engage" type="button" autofocus>Engage</button></div></div></div>
 <section class="sim" aria-label="Black hole simulation of projects">
   <div class="stage"><canvas id="c" aria-label="Planets orbiting a black hole. Each planet is a project; select one to read about it."></canvas><div class="vig"></div><div class="toast" id="toast" role="status"></div></div>
-  <div class="head"><h1>Ramnet Lab</h1><p>Seven projects in orbit around one black hole. Tap a planet to read about it. Drag empty space to move the system, scroll to zoom, and double-click empty space to orbit the camera. Drag a planet or ship to throw it; double-click one to lock its orbit. Click a ship to track it; press S to scan.</p><div class="hudline" id="hudline"></div></div>
+  <div class="head"><h1>Ramnet Lab</h1><p>Eight projects in orbit around one black hole. Tap a planet to read about it. Drag empty space to move the system, scroll to zoom, and double-click empty space to orbit the camera. Drag a planet or ship to throw it; double-click one to lock its orbit. Click a ship to track it; press S to scan.</p><div class="hudline" id="hudline"></div></div>
   <div class="ctl"><button id="play" type="button">Pause</button><label class="speed" for="spd">Time <input id="spd" type="range" min="0.25" max="4" step="0.25" value="1"><span id="spdv">1×</span></label><button id="snd" type="button" aria-pressed="true">Sound on</button><button id="scan" type="button">Scan</button><button id="reset" type="button">Reset</button></div>
   <article class="panel" id="panel" aria-live="polite"></article>
   <aside class="log" aria-label="Combat log"><h3>Combat log</h3><div class="score" id="score"></div><ul id="logl"></ul></aside>
@@ -137,6 +137,7 @@ const P=[
 {n:'S2M',repo:'s2m',b:['main','rust'],c:'#9fd36a',s:.95,r:10.1,e:.06,d:'Sensor fusion in Rust: correlates bearings from several sensor nodes so each target becomes one fused track, then publishes it to downstream systems.',t:['Rust','Sensor fusion','Tracking'],u:''},
 {n:'PrivateI',repo:'PrivateI',b:['main'],c:'#a98bff',s:.95,r:7.1,e:.1,d:'Drop in PDFs, Word files or images and the people, places and events inside them become a graph you can click through. Runs entirely on the Mac.',t:['Local LLM','Knowledge graph','Docker'],u:'https://github.com/Ramnet-Lab/PrivateI'},
 {n:'vLLMForge',repo:'vLLMForge',b:['main','feat/llamacpp-engine','fix/gemma4-training-compat'],c:'#ff5d6c',s:1,r:11.4,e:.05,d:'Orchestrate, tune and ablate LLMs across one machine or a cluster: vLLM serving, Hugging Face pulls and Unsloth QLoRA under one memory budget.',t:['vLLM','QLoRA','Unsloth'],u:'https://github.com/Ramnet-Lab/vLLMForge'},
+{n:'ARES',repo:'ARES',b:['x','x'],c:'#ff3b47',s:.9,r:9.1,e:.05,d:'Classified.',t:[],u:''},
 {n:'KCX',repo:'KCX',b:['main','feat/contract-bidding','feat/service-contracts'],c:'#35c9a5',s:.9,r:12.4,e:.06,d:'Kestrel Commodities Exchange: a player-driven market for Star Citizen that fuses per-terminal price data and charts with a player order board, plus a bazaar for ships and crafted goods.',t:['Market data','Order book','Auctions'],u:'https://github.com/Ramnet-Lab/KCX'}];
 const TSC=.25,GM=40,SH=2.6,THE=3.4,TILT=.36;
 const cv=document.getElementById('c'),cx=cv.getContext('2d'),panel=document.getElementById('panel'),toastEl=document.getElementById('toast');
@@ -384,7 +385,7 @@ function render(){const p=P[sel];if(!p){panel.hidden=true;return}panel.hidden=fa
   const a=panel.querySelector('a');if(a){a.href=p.u;a.textContent='Code on GitHub →'}stats();
   readout()}
 const stEl=document.getElementById('stations'),mc=document.getElementById('map'),mx=mc.getContext('2d'),ro2=document.getElementById('readout'),mlbl=document.getElementById('maplbl');
-function buildStations(){stEl.innerHTML=P.map((p,i)=>'<button class="st" type="button" aria-pressed="false" style="--c:'+p.c+'"><i></i><b></b><small></small></button>').join('');
+function buildStations(){stEl.innerHTML=P.map((p,i)=>'<button class="st" type="button" aria-pressed="false" style="--c:'+(p.u?p.c:'#ff3b47')+'"><i></i><b></b><small></small></button>').join('');
 stEl.querySelectorAll('.st').forEach((b,i)=>{b.querySelector('b').textContent=P[i].n;b.querySelector('small').textContent=P[i].u?P[i].b.length+(P[i].b.length===1?' moon':' moons'):'Classified';b.addEventListener('click',()=>{sel=i;mapFocus=i;render()})});}
 buildStations();
 let mapFocus=-1,MW=1,MH=1,mdpr=1;const mcam={x:0,y:0,z:1};
@@ -404,7 +405,7 @@ function drawMap(dt){if(MW<2)return;const B=Math.min(MW,MH)/2/17.5,f=mapFocus>=0
   mx.fillStyle='#000';mx.beginPath();mx.arc(hx,hy,SH*Z,0,7);mx.fill();mx.strokeStyle='rgba('+am+',.9)';mx.lineWidth=1.5;mx.beginPath();mx.arc(hx,hy,SH*Z,0,7);mx.stroke();
   mx.font='500 13px Inter,sans-serif';
   P.forEach((p,i)=>{const r=Math.hypot(p.x,p.y);mx.setLineDash([4,6]);mx.strokeStyle='rgba('+am+','+(i===mapFocus?.55:.2)+')';mx.lineWidth=1;mx.beginPath();mx.arc(hx,hy,r*Z,0,7);mx.stroke();mx.setLineDash([]);
-   if(p.fall>0)return;const[x,y]=M(p.x,p.y),pr=Math.max(4,.38*p.s*Z);mx.fillStyle=p.c;mx.beginPath();mx.arc(x,y,pr,0,7);mx.fill();
+   if(p.fall>0)return;const[x,y]=M(p.x,p.y),pr=Math.max(4,.38*p.s*Z);mx.fillStyle=p.u?p.c:'#ff3b47';mx.beginPath();mx.arc(x,y,pr,0,7);mx.fill();
    p.b.forEach((_,j)=>{const mr=.75+j*.38,ma=clock*(1.5/(1+j*.45))+j*2.1+i;if(mcam.z>1.8){mx.strokeStyle='rgba('+am+',.18)';mx.beginPath();mx.arc(x,y,mr*Z,0,7);mx.stroke()}const[a,b]=[x+mr*Z*Math.cos(ma),y+mr*Z*Math.sin(ma)];mx.fillStyle='#ffe2c4';mx.beginPath();mx.arc(a,b,Math.max(1.5,pr*.25),0,7);mx.fill();
     if(i===mapFocus&&mcam.z>2.4&&p.u){mx.fillStyle='rgba('+am+',.95)';mx.fillText(p.b[j],a+6,b+4)}});
    mx.fillStyle=i===mapFocus?'#ffe2c4':'rgba('+am+',.85)';mx.fillText(p.n,x+pr+6,y-pr-2);
@@ -510,8 +511,8 @@ function shipPanel(){const s=track;if(!s)return;const fl=fighters.filter(f=>f.ow
 function classified(el,p){const bars=n=>Array.from({length:n},()=>'<span style="width:'+(2+Math.random()*6).toFixed(1)+'em"></span>').join('');
   el.innerHTML='<h2><span class="dot" style="color:#ff3b47"></span><span class="nm"></span></h2><div class="stamp">CLASSIFIED</div><p class="redact">'+bars(9)+'</p><dl><dt>Stack</dt><dd class="redact">'+bars(2)+'</dd><dt>Branches</dt><dd class="redact">'+bars(1)+'</dd><dt>Status</dt><dd>Active, clearance required</dd></dl><p class="brief">Details are classified. Contact Ramnet Lab for a briefing.</p><a class="link" href="https://github.com/Ramnet-Lab" target="_blank" rel="noopener">Contact Ramnet Lab →</a>';
   el.querySelector('.nm').textContent=p.n}
-const render0=render;render=function(){if(track){shipPanel();return}{const p=P[sel];if(p&&!p.u){panel.hidden=false;classified(panel,p);return}}render0();const p=P[sel];if(p){const d=document.createElement('p');d.className='act';d.textContent=actText(p);panel.append(d)}};
-const readout0=readout;readout=function(){{const p=P[sel];if(p&&!p.u){classified(ro2,p);stEl.querySelectorAll('.st').forEach((b,i)=>b.setAttribute('aria-pressed',i===sel));return}}readout0();const p=P[sel];if(p){const d=document.createElement('p');d.className='act';d.textContent=actText(p);ro2.append(d)}};
+const render0=render;render=function(){if(track){shipPanel();return}{const p=P[sel];if(p&&!p.u){panel.hidden=false;classified(panel,p);readout();return}}render0();const p=P[sel];if(p){const d=document.createElement('p');d.className='act';d.textContent=actText(p);panel.append(d)}};
+const readout0=readout;readout=function(){{const p=P[sel];if(p&&!p.u){classified(ro2,p);if(mapFocus>=0)mlbl.textContent='Tracking '+p.n+' · classified';stEl.querySelectorAll('.st').forEach((b,i)=>b.setAttribute('aria-pressed',i===sel));return}}readout0();const p=P[sel];if(p){const d=document.createElement('p');d.className='act';d.textContent=actText(p);ro2.append(d)}};
 function actText(p){if(!p.pushed)return p.u?'Activity: checking GitHub…':'Activity: private repository, not shown';const d=(Date.now()-p.pushed)/864e5,ago=d<1?'today':d<2?'yesterday':Math.round(d)+' days ago';return 'Last push '+ago+(p.last?': '+p.last:'')+(d<2?' · surface storms':d<14?' · city lights':'')}
 function tick(dt){pfS+=dt;pfN++;if(pfN===120){if(!LOW&&pfS/pfN>.026)goLow();pfN=0;pfS=0}
   if(track){if(track.dead||track.gone||track.wout>.3){logMsg('Lost track of '+track.n,track.team);track=null;render()}else{const[sx,sy]=S(track.x,track.y),k=Math.min(1,dt*2.5);cam.px+=(W/2-sx)*k;cam.py+=(H*.5-sy)*k;cam.zoom+=(1.7-cam.zoom)*k;applyCam();shipT-=dt;if(shipT<=0){shipT=.25;shipPanel()}}}
@@ -548,7 +549,7 @@ const ro=new ResizeObserver(size);ro.observe(cv);
   if(reduce){gate.classList.add('off');ph='done';toast('Arrived: Ramnet Lab system');return}ph='spool';t0=performance.now();spool()})}
 const PAL=['#ff7ab6','#7fd0ff','#c3e66e','#ffb347','#b39dff','#5fe3c0','#ff8f6b'];
 async function liveRepos(){try{const gh='https://api.github.com/',r=await fetch(gh+'users/Ramnet-Lab/repos?per_page=100&sort=created');if(!r.ok)return;const repos=await r.json(),known=new Set(P.map(p=>p.repo));
-  for(const x of repos){if(x.fork||x.private)continue;const p=P.find(q=>q.repo===x.name);
+  for(const x of repos){if(x.fork||x.private||x.name.toLowerCase()==='ramnet-lab.github.io')continue;const p=P.find(q=>q.repo===x.name);
    if(p){if(!p.u){p.u=String(x.html_url);p.tex=null;p.ty=PTYPE[p.n]||null;if(x.description)p.d=String(x.description)}p.pushed=new Date(x.pushed_at).getTime();try{const cm=await fetch(gh+'repos/Ramnet-Lab/'+x.name+'/commits?per_page=1');if(cm.ok){const j=await cm.json();if(j[0])p.last=String(j[0].commit.message).split('\n')[0].slice(0,90)}}catch(e){}const b=await fetch(gh+'repos/Ramnet-Lab/'+x.name+'/branches?per_page=100');if(b.ok){const names=(await b.json()).map(y=>String(y.name));if(names.length)p.b=names}continue}
    if(new Date(x.created_at)<new Date('2026-12-05T00:00:00Z'))continue;
    let rad=5;for(let k=0;k<40;k++){rad=(4.5+((k*2.17)%9))*1.2;if(P.every(q=>Math.abs(q.r-rad)>.55))break}
