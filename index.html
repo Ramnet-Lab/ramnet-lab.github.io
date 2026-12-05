@@ -172,7 +172,7 @@ function playTheme(s){if(!AC)return;if(trackEl){trackEl.pause();trackEl=null}if(
    synth=()=>{themeG=AC.createGain();themeG.gain.value=.9;themeG.connect(master);duck();THEME[s.a]&&THEME[s.a](themeG);setTimeout(back,4500)};
   const tr=TRACK[s.a];if(!tr){synth();return}const a=new Audio(tr[0]);a.volume=.8;let done=false;const fail=()=>{if(!done){done=true;synth()}};
   a.addEventListener('error',fail);a.play().then(()=>{done=true;trackEl=a;duck();setTimeout(()=>{if(trackEl===a){a.pause();trackEl=null;back()}},tr[1]*1000)}).catch(fail)}
-function soundOn(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;AC=new C();NB=noiseBuf();master=AC.createGain();master.gain.value=.8;const comp=AC.createDynamicsCompressor();master.connect(comp);comp.connect(AC.destination);startDrone();loadClips()}else{AC.resume();master.gain.setTargetAtTime(.8,AC.currentTime,.1)}return true}
+function soundOn(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;AC=new C();NB=noiseBuf();master=AC.createGain();master.gain.value=.8;const comp=AC.createDynamicsCompressor();master.connect(comp);comp.connect(AC.destination);startDrone();loadClips();if(AC.state!=='running')AC.resume().catch(()=>{})}else{AC.resume();master.gain.setTargetAtTime(.8,AC.currentTime,.1)}return true}
 function soundOff(){if(AC)master.gain.setTargetAtTime(0,AC.currentTime,.1)}
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2200)}
 function step(dt){for(const p of P){
@@ -402,8 +402,8 @@ cv.addEventListener('pointerleave',()=>{if(!drag){hover=-1;hoverShip=null;if(!ru
 const play=document.getElementById('play');play.textContent=run?'Pause':'Play';
 play.addEventListener('click',()=>{run=!run;play.textContent=run?'Pause':'Play'});
 let sndOn=true;const sndB=document.getElementById('snd');function setSnd(v){sndOn=v;sndB.textContent=v?'Sound on':'Sound off';sndB.setAttribute('aria-pressed',v)}
-sndB.addEventListener('click',e=>{e.stopPropagation();if(sndOn&&AC){soundOff();setSnd(false)}else if(soundOn())setSnd(true)});
-const wake=()=>{if(sndOn&&!AC)soundOn();removeEventListener('pointerdown',wake,true);removeEventListener('keydown',wake,true)};addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true);
+sndB.addEventListener('click',e=>{e.stopPropagation();if(sndOn&&AC&&AC.state==='running'){soundOff();setSnd(false)}else if(soundOn())setSnd(true)});
+const EVS=['pointerdown','pointerup','click','keydown','touchend'];const wake=()=>{if(!sndOn)return;if(!AC)soundOn();if(AC&&AC.state!=='running')AC.resume().then(()=>{if(AC.state==='running')EVS.forEach(n=>removeEventListener(n,wake,true))}).catch(()=>{});else if(AC)EVS.forEach(n=>removeEventListener(n,wake,true))};EVS.forEach(n=>addEventListener(n,wake,true));
 const spd=document.getElementById('spd');spd.addEventListener('input',()=>{speed=+spd.value;document.getElementById('spdv').textContent=speed+'×';stats()});
 cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=Math.min(3,Math.max(.45,cam.zoom*Math.exp(-e.deltaY*.0015)));applyCam();if(!run)draw()},{passive:false});
 document.getElementById('reset').addEventListener('click',()=>{cam.px=cam.py=cam.az=0;cam.zoom=1;cam.spin=false;applyCam();seed=7;P.forEach(p=>spawn(p,true));render()});
