@@ -73,11 +73,6 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 }
 @media(min-width:601px){.stage{position:absolute;inset:0}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
-.gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(60% 50% at 50% 50%,rgba(255,154,60,.12),rgba(3,4,10,.92));backdrop-filter:blur(3px);cursor:pointer;transition:opacity .5s}
-.gate.off{opacity:0;pointer-events:none}
-.gate div{text-align:center;padding:24px}
-.gate b{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 34px;border:1px solid #ff9a3c;color:#ffe2c4;font:600 20px Sora,Inter,sans-serif;letter-spacing:.06em;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));background:rgba(255,154,60,.14)}
-.gate p{margin:14px 0 0;color:#a39fb6;font-size:15px}
 .gate{position:fixed;inset:0;z-index:50;background:#020208;cursor:pointer;transition:opacity .6s}
 .gate.off{opacity:0;pointer-events:none}
 .gate canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -90,7 +85,6 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 </style>
 </head>
 <body>
-<div class="gate off" id="gate" role="button" tabindex="0" aria-label="Engage: enter the site with sound"><div><b>Engage</b><p>Click anywhere to enter with sound</p></div></div>
 <div class="gate" id="gate"><canvas id="warp" aria-hidden="true"></canvas><div class="gi"><div><h1>Ramnet Lab system</h1><p>Quantum drive standing by</p><button id="engage" type="button" autofocus>Engage</button></div></div></div>
 <section class="sim" aria-label="Black hole simulation of projects">
   <div class="stage"><canvas id="c" aria-label="Planets orbiting a black hole. Each planet is a project; select one to read about it."></canvas><div class="toast" id="toast" role="status"></div></div>
@@ -420,8 +414,6 @@ play.addEventListener('click',()=>{run=!run;play.textContent=run?'Pause':'Play'}
 let sndOn=true;const sndB=document.getElementById('snd');function setSnd(v){sndOn=v;sndB.textContent=v?'Sound on':'Sound off';sndB.setAttribute('aria-pressed',v)}
 sndB.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-acBorn<800){setSnd(true);return}if(sndOn&&AC&&AC.state==='running'){soundOff();setSnd(false)}else if(soundOn())setSnd(true)});
 const EVS=['pointerdown','pointerup','click','keydown','touchend'];const wake=()=>{if(!sndOn)return;if(!AC)soundOn();if(AC&&AC.state!=='running')AC.resume().then(()=>{if(AC.state==='running')EVS.forEach(n=>removeEventListener(n,wake,true))}).catch(()=>{});else if(AC)EVS.forEach(n=>removeEventListener(n,wake,true))};EVS.forEach(n=>addEventListener(n,wake,true));
-const gate=document.getElementById('gate');const openGate=()=>{gate.classList.add('off');wake()};gate.addEventListener('click',openGate);gate.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openGate()}});
-try{soundOn();setTimeout(()=>{if(!AC||AC.state!=='running'){gate.classList.remove('off');gate.focus()}},250)}catch(e){gate.classList.remove('off')}
 const spd=document.getElementById('spd');spd.addEventListener('input',()=>{speed=+spd.value;document.getElementById('spdv').textContent=speed+'×';stats()});
 cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=Math.min(3,Math.max(.45,cam.zoom*Math.exp(-e.deltaY*.0015)));applyCam();if(!run)draw()},{passive:false});
 document.getElementById('reset').addEventListener('click',()=>{cam.px=cam.py=cam.az=0;cam.zoom=1;cam.spin=false;applyCam();seed=7;P.forEach(p=>spawn(p,true));render()});
