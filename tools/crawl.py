@@ -35,6 +35,8 @@ BATCH = 40          # accounts charted per round before re-ranking candidates
 FOLLOW_PAGES = 5    # up to 500 follows read per account
 UNCHARTED = 4       # follows outside the galaxy kept per account, for live exploration
 TOP = 10            # starred repos per account, by stargazers
+OWN = 6             # the account's own published repos, by stargazers
+OWN_PAGES = 3
 STAR_PAGES = 10     # up to 1000 starred repos scanned per account
 MOONS = 7           # branch names kept per repo
 CACHE_DAYS = 14
@@ -145,6 +147,19 @@ def account(login):
     return cached('acct', login.lower(), lambda: fetch_account(login))
 
 
+def own_repos(login):
+    def f():
+        out = []
+        for page in range(1, OWN_PAGES + 1):
+            batch = get('users/%s/repos?per_page=100&type=owner&page=%d' % (login, page)) or []
+            out += [r for r in batch if not r.get('private') and not r.get('fork')]
+            if len(batch) < 100:
+                break
+        out.sort(key=lambda r: r.get('stargazers_count', 0), reverse=True)
+        return [slim(r) for r in out[:OWN]]
+    return cached('own', login.lower(), f)
+
+
 def branches(full):
     def f():
         b = get('repos/%s/branches?per_page=100' % full) or []
@@ -177,8 +192,14 @@ def crawl():
             print('%d accounts charted, %d candidates%s' % (
                 len(accounts), len(score), ', next hub @%s (%d links)' % top[0] if top else ''), flush=True)
 
+        starred = [a for a in accounts.values() if a['mode'] == 'starred']
+        print('reading own repos of %d accounts' % len(starred), flush=True)
+        for a, own in zip(starred, pool.map(lambda a: own_repos(a['login']), starred)):
+            a['own'] = own
         repos = {}
         for a in accounts.values():
+            for r in a.get('own', []):
+                repos.setdefault(r['full'], dict(r, by=[]))
             for r in a['top']:
                 repos.setdefault(r['full'], dict(r, by=[]))
                 if a['mode'] == 'starred':
@@ -274,8 +295,10 @@ def main():
             nbr[l].add(t)
             nbr[t].add(l)
         outside = [f for f in a['follows'] if f.lower() not in low][:UNCHARTED]
-        out[l] = dict({k: v for k, v in a.items() if k not in ('follows', 'top')},
+        out[l] = dict({k: v for k, v in a.items() if k not in ('follows', 'top', 'own')},
                       follows=inside + outside, fi=0, top=[r['full'] for r in a['top']])
+        if a['mode'] == 'starred':
+            out[l]['own'] = [r['full'] for r in a.get('own', [])]
     for _, t in edges:
         out[t]['fi'] += 1
     # depth = hops from ROOT along follows inside the galaxy
