@@ -256,13 +256,13 @@ function step(dt){fitSys();whOrbits();for(const w of WHS[sysName]||[]){const r=w
   if(p.in<1)p.in=Math.min(1,p.in+dt*1.5);
   const n=6,h=dt*TSC/n;for(let i=0;i<n;i++){const r2=p.x*p.x+p.y*p.y,r=Math.sqrt(r2),L=p.x*p.vy-p.y*p.vx,f=-GM/r2*(1+3*L*L/(r2*900))/r;p.vx+=f*p.x*h;p.vy+=f*p.y*h;p.x+=p.vx*h;p.y+=p.vy*h}
   const r=Math.hypot(p.x,p.y);p.rmin=Math.min(p.rmin,r);p.rmax=Math.max(p.rmax,r);
-  if(r<SH*1.05){p.fall=.001;p.fa=Math.atan2(p.y,p.x);p.fr=r;p.fd=Math.sign(p.x*p.vy-p.y*p.vx)||1;toast(p.n+(sysName!=='home'?' fell into the star':' crossed the event horizon'));sfx.swallow();if(P.indexOf(p)===sel)render()}
+  if(r<SH*1.05){p.fall=.001;p.fa=Math.atan2(p.y,p.x);p.fr=r;p.fd=Math.sign(p.x*p.vy-p.y*p.vx)||1;toast(p.n+(!BH()?' fell into the star':' crossed the event horizon'));sfx.swallow();if(P.indexOf(p)===sel)render()}
   else if(r>VRC*1.45){spawn(p,true);toast(p.n+' escaped and was recaptured')}
   p.trail.push(p.x,p.y);if(p.trail.length>120)p.trail.splice(0,2)}
   stepShips(dt);
   for(const q of disk)q.a+=Math.sqrt(GM/(q.r*q.r*q.r))*dt*TSC*.9}
 function lensed(x,y,sc){const r=Math.hypot(x,y);if(r<.01)return null;const k=Math.sqrt(r*r+4*THE*THE*sc*sc);return[(r+k)/2/r,(r-k)/2/r]}
-function drawStars(){const R=Math.hypot(W,H)/K/2;for(const s of stars){const x=Math.cos(s.a)*s.r*R,y=Math.sin(s.a)*s.r*R,l=sysName!=='home'?[1,0]:lensed(x,y,1);if(!l)continue;
+function drawStars(){const R=Math.hypot(W,H)/K/2;for(const s of stars){const x=Math.cos(s.a)*s.r*R,y=Math.sin(s.a)*s.r*R,l=!BH()?[1,0]:lensed(x,y,1);if(!l)continue;
   cx.fillStyle='rgba(225,225,255,'+(s.b*.8)+')';const px=ox+x*l[0]*K,py=oy+y*l[0]*K;cx.beginPath();cx.arc(px,py,s.z*.75,0,7);cx.fill();
   const m=Math.abs(l[1]);if(m*Math.hypot(x,y)>SH*.98){cx.fillStyle='rgba(225,225,255,'+(s.b*Math.min(.6,m*m*3))+')';cx.fillRect(ox+x*l[1]*K,oy+y*l[1]*K,1.2,1.2)}}}
 function dcol(q,boost){const dop=1+.75*Math.cos(q.a+cam.az+.3),heat=Math.max(0,1-(q.r-2.9)/7.6);const a=Math.min(1,q.l*dop*(.35+heat)*boost);return'rgba(255,'+(150+heat*90|0)+','+(70+heat*150|0)+','+a+')'}
@@ -363,7 +363,7 @@ function stepShips(dt){clock+=dt;nextShip-=dt;
    if(!s.orb){s.life-=dt;s.jumpCd=(s.jumpCd||0)-dt;const wants=s.life<0||s.hp<s.hpMax*.35;if(wants&&!s.wout&&clock-s.lastHit>=5&&s.jumpCd<=0){s.jumpCd=3;if(rnd()<(s.hp<s.hpMax*.35?.5:.35)){s.wout=.001;toast('The '+s.n+(s.hp<s.hpMax*.35?' escaped, badly damaged':' jumped away'));logMsg(s.n+(s.hp<s.hpMax*.35?' escaped, badly damaged':' jumped out'),s.team)}else{burst(s.x,s.y,6,'200,230,255',40);if(s===hoverShip||rnd()<.3)toast('The '+s.n+'\'s jump drive failed');logMsg(s.n+' jump drive failed',s.team)}}}if(s.wout){s.wout+=dt;continue}
    if(s!==drag){const h=dt/6;for(let i=0;i<6;i++)gravStep(s,h)}
    let want=scrAng(s.vx,s.vy),d=want-s.h;d=Math.atan2(Math.sin(d),Math.cos(d));s.h+=d*Math.min(1,dt*6);
-   s.tr.push(s.x,s.y);if(s.tr.length>140)s.tr.splice(0,2);if(Math.hypot(s.x,s.y)<SH*1.2){s.gone=.001;toast('The '+s.n+(sysName!=='home'?' fell into the star':' crossed the event horizon'));sfx.swallow()}
+   s.tr.push(s.x,s.y);if(s.tr.length>140)s.tr.splice(0,2);if(Math.hypot(s.x,s.y)<SH*1.2){s.gone=.001;toast('The '+s.n+(!BH()?' fell into the star':' crossed the event horizon'));sfx.swallow()}
    if(!live(s))continue;pdc(s,dt);s.cdL-=dt;s.cdM-=dt;let tg=null,bd=1e9;for(const o of ships)if(o!==s&&o.team!==s.team&&live(o)){const dd=Math.hypot(o.x-s.x,o.y-s.y);if(dd<bd){bd=dd;tg=o}}if(!tg)continue;
    if(s.cdL<=0&&bd<18&&s.batCd<=0&&s.bat>=12){s.cdL=1.2+rnd()*1.8;s.bat-=12;if(s.bat<12){s.batCd=30;if(s===hoverShip)toast(s.n+': capacitors drained, recharging')}const hit=rnd()<.55;sfx.laser(s);beams.push({a:s,b:tg,t:.2,ox:hit?0:(rnd()-.5)*3,oy:hit?0:(rnd()-.5)*3,c:s.las});if(hit){damage(tg,9+rnd()*8,s);burst(tg.x,tg.y,8,s.las,60)}}
    if(HANG[s.a]&&bd<24)launchFighters(s,dt);if(s.cdM<=0&&s.msl>0&&s.mslRl<=0){s.cdM=4+rnd()*5;s.msl--;if(s.msl<=0)s.mslRl=15;const ux=(tg.x-s.x)/bd,uy=(tg.y-s.y)/bd;sfx.missile(s);missiles.push({x:s.x,y:s.y,vx:s.vx+ux*2.2,vy:s.vy+uy*2.2,own:s,tg,fuel:2.4,age:0,tr:[],c:s.las})}}
@@ -412,11 +412,11 @@ function drawFx(){for(const g of rings){if(g.t<0)continue;const[x,y]=S(g.x,g.y),
 function draw(){cx.setTransform(dpr,0,0,dpr,0,0);if(shake>0)cx.translate((rnd()-.5)*shake,(rnd()-.5)*shake);cx.fillStyle='#06050c';cx.fillRect(0,0,W,H);drawStars();
   const order=P.map((p,i)=>i).sort((a,b)=>ry(P[a].x,P[a].y)-ry(P[b].x,P[b].y));
   for(const i of order)if(ry(P[i].x,P[i].y)<0||P[i].fall>0)drawPlanet(P[i],i);
-  if(sysName!=='home')drawSun();else{drawDisk(true);drawHole();drawDisk(false)}drawFall();
+  if(!BH())drawSun();else{drawDisk(true);drawHole();drawDisk(false)}drawFall();
   for(const i of order)if(ry(P[i].x,P[i].y)>=0&&P[i].fall===0)drawPlanet(P[i],i);drawWormhole();drawShips();drawIFF();drawScan();drawAim();drawFx();drawJump()}
 function loop(now){const dt=Math.min(.05,(now-tPrev)/1000);tPrev=now;if(cam.spin)cam.az+=dt*.15;if(arrT!==null){const k=Math.min(1,(now-arrT)/1600);cam.zoom=1+3*(1-k)**3;applyCam();if(k>=1)arrT=null}tickJump(dt);if(run)step(dt*speed);tick(dt);draw();drawMap(dt);if(sel>=0&&run&&now%500<20)stats();requestAnimationFrame(loop)}
 function per(p){const a=(p.rmin+p.rmax)/2;return 2*Math.PI*Math.sqrt(a*a*a/GM)}
-function stats(){const p=P[sel],el=document.getElementById('st');if(el&&p)el.textContent='Orbit '+p.rmin.toFixed(1)+' to '+p.rmax.toFixed(1)+(sysName!=='home'?' stellar radii':' horizon radii')+' · period '+(per(p)/(speed*TSC)).toFixed(1)+' s at '+speed+'× time'}
+function stats(){const p=P[sel],el=document.getElementById('st');if(el&&p)el.textContent='Orbit '+p.rmin.toFixed(1)+' to '+p.rmax.toFixed(1)+(!BH()?' stellar radii':' horizon radii')+' · period '+(per(p)/(speed*TSC)).toFixed(1)+' s at '+speed+'× time'}
 function render(){const p=P[sel];if(!p){panel.hidden=true;return}panel.hidden=false;panel.innerHTML='<h2><span class="dot" style="color:'+p.c+'"></span><span></span></h2><p></p><div class="tags">'+p.t.map(()=>'<span></span>').join('')+'</div><div class="stats" id="st"></div><p class="br stats"></p>'+(p.u?'<a class="link" target="_blank" rel="noopener"></a>':'<span class="priv">Private repository</span>');
   panel.querySelector('h2 span:last-child').textContent=p.n;panel.querySelector('p').textContent=p.d;panel.querySelector('.br').textContent=p.b.length+(p.b.length===1?' moon, one per branch: ':' moons, one per branch: ')+p.b.join(', ');panel.querySelectorAll('.tags span').forEach((s,i)=>s.textContent=p.t[i]);
   const a=panel.querySelector('a');if(a){a.href=p.u;a.textContent='Code on GitHub →'}stats();
@@ -438,7 +438,7 @@ function drawMap(dt){drawGal();if(MW<2)return;const B=Math.min(MW,MH)/2/VRC,f=ma
   mx.setTransform(mdpr,0,0,mdpr,0,0);mx.fillStyle='#03060b';mx.fillRect(0,0,MW,MH);const am='255,154,60';
   const step=mcam.z>2?1:2,x0=Math.floor((mcam.x-MW/2/Z)/step)*step,y0=Math.floor((mcam.y-MH/2/Z)/step)*step;mx.strokeStyle='rgba('+am+',.07)';mx.lineWidth=1;mx.beginPath();
   for(let gx=x0;gx<mcam.x+MW/2/Z;gx+=step){const[a]=M(gx,0);mx.moveTo(a,0);mx.lineTo(a,MH)}for(let gy=y0;gy<mcam.y+MH/2/Z;gy+=step){const[,b]=M(0,gy);mx.moveTo(0,b);mx.lineTo(MW,b)}mx.stroke();
-  const[hx,hy]=M(0,0);if(sysName!=='home'){const C=getSys(sysName).sun,sg=mx.createRadialGradient(hx,hy,0,hx,hy,SH*Z*2.2);sg.addColorStop(0,C[0]);sg.addColorStop(.4,'rgba('+C[4]+',.9)');sg.addColorStop(1,'rgba('+C[5]+',0)');mx.fillStyle=sg;mx.beginPath();mx.arc(hx,hy,SH*Z*2.2,0,7);mx.fill()}else{mx.strokeStyle='rgba('+am+',.18)';mx.lineWidth=Math.max(1,(10.5-2.9)*Z);mx.beginPath();mx.arc(hx,hy,6.7*Z,0,7);mx.stroke();
+  const[hx,hy]=M(0,0);if(!BH()){const C=getSys(sysName).sun,sg=mx.createRadialGradient(hx,hy,0,hx,hy,SH*Z*2.2);sg.addColorStop(0,C[0]);sg.addColorStop(.4,'rgba('+C[4]+',.9)');sg.addColorStop(1,'rgba('+C[5]+',0)');mx.fillStyle=sg;mx.beginPath();mx.arc(hx,hy,SH*Z*2.2,0,7);mx.fill()}else{mx.strokeStyle='rgba('+am+',.18)';mx.lineWidth=Math.max(1,(10.5-2.9)*Z);mx.beginPath();mx.arc(hx,hy,6.7*Z,0,7);mx.stroke();
   mx.fillStyle='#000';mx.beginPath();mx.arc(hx,hy,SH*Z,0,7);mx.fill()}mx.strokeStyle='rgba('+am+',.9)';mx.lineWidth=1.5;mx.beginPath();mx.arc(hx,hy,SH*Z,0,7);mx.stroke();
   mx.font='500 13px Inter,sans-serif';
   P.forEach((p,i)=>{const r=Math.hypot(p.x,p.y);mx.setLineDash([4,6]);mx.strokeStyle='rgba('+am+','+(i===mapFocus?.55:.2)+')';mx.lineWidth=1;mx.beginPath();mx.arc(hx,hy,r*Z,0,7);mx.stroke();mx.setLineDash([]);
@@ -592,6 +592,7 @@ const hashN=s=>[...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0;
 const ROOTL='Ramnet-Lab',LIVEA={},AVI={},VISITED=new Set([ROOTL]);let GRAPH=null;
 const acct=l=>(GRAPH&&GRAPH.accounts[l])||LIVEA[l]||null;
 const keyOf=l=>l===ROOTL?'home':'acct:'+l;
+const isBHk=k=>k==='home'||(k.startsWith('acct:')&&(Math.imul(hashN('bh:'+k.slice(5).toLowerCase()),2654435761)>>>16)%100<5),BH=()=>isBHk(sysName);
 function getSys(k){if(SYS[k])return SYS[k];const l=k.slice(5),C=SUNS[hashN(l)%SUNS.length];return SYS[k]={name:'@'+l+' system',short:'@'+l,login:l,dc:C[4],sun:C}}
 const safeAv=u=>typeof u==='string'&&u.startsWith('https://avatars.githubusercontent.com/');
 function avImg(l){if(AVI[l]!==undefined)return AVI[l];const a=acct(l);if(!a||!safeAv(a.av))return AVI[l]=null;const im=new Image();im.src=a.av+(a.av.includes('?')?'&':'?')+'s=160';return AVI[l]=im}
@@ -690,7 +691,7 @@ function buildWHB(){const items=[],last=NAV[NAV.length-1];if(last)items.push({lb
  whsEl.innerHTML=items.map(()=>'<button type="button"></button>').join('');whsEl.querySelectorAll('button').forEach((b,i)=>{const it=items[i];b.textContent=it.lb;b.setAttribute('aria-label',it.al);b.addEventListener('click',e=>{e.stopPropagation();it.fn()});b.addEventListener('pointerenter',()=>prefetch(it.pre))})}
 function sysText(){const s=sysName;
  if(s.startsWith('acct:')){const l=s.slice(5),a=acct(l)||{},n=(WHS[s]||[]).filter(w=>!w.lane).length,dl=(WHS[s]||[]).length-n;headH.textContent='@'+l;
-  headP.textContent=(a.name?a.name+'. ':'')+(a.bio?a.bio.trim().replace(/([^.!?])$/,'$1.')+' ':'')+(a.mode==='own'?'They star nothing, so these are the '+P.length+' most-starred repos they own':((m,k)=>(m?(m===1?'Their most-starred own repo orbits':'Their '+m+' most-starred own repos orbit')+' closest in; further out, the ':'The ')+k+' most-starred repos @'+l+' has starred')(P.filter(p=>p.mine).length,P.filter(p=>!p.mine).length))+', all orbiting their star; moons are branches'+(P.some(p=>p.by>1)?'; gold halos mark repos others in the graph starred too':'')+'. '+(n?(n===1?'A wormhole leads to the one account they follow.':'Wormholes lead to '+n+' accounts they follow.'):'They follow no one.')+(dl?' '+(dl===1?'A teal drift lane leads':dl+' teal drift lanes lead')+' somewhere random.':'')+(a.live?' Uncharted space: loaded live from GitHub.':'');
+  headP.textContent=(a.name?a.name+'. ':'')+(a.bio?a.bio.trim().replace(/([^.!?])$/,'$1.')+' ':'')+(a.mode==='own'?'They star nothing, so these are the '+P.length+' most-starred repos they own':((m,k)=>(m?(m===1?'Their most-starred own repo orbits':'Their '+m+' most-starred own repos orbit')+' closest in; further out, the ':'The ')+k+' most-starred repos @'+l+' has starred')(P.filter(p=>p.mine).length,P.filter(p=>!p.mine).length))+', all orbiting '+(BH()?'a black hole':'their star')+'; moons are branches'+(P.some(p=>p.by>1)?'; gold halos mark repos others in the graph starred too':'')+'. '+(n?(n===1?'A wormhole leads to the one account they follow.':'Wormholes lead to '+n+' accounts they follow.'):'They follow no one.')+(dl?' '+(dl===1?'A teal drift lane leads':dl+' teal drift lanes lead')+' somewhere random.':'')+(a.live?' Uncharted space: loaded live from GitHub.':'');
   cicP.textContent='Pick a station to bring one of @'+l+'’s repos up on the map.'}
  else{headH.textContent=s==='home'?'Ramnet Lab':SYS[s].name;
   headP.textContent=s==='stars'?'The '+P.length+' repos Ramnet Lab starred most recently on GitHub, orbiting a young star. Bigger planets have more stargazers; ringed ones have over 50k; moons are branches. Tap a planet to read about it, or take a wormhole home or on to the people Ramnet Lab follows.':s==='follows'?'The '+P.length+' developers and organizations Ramnet Lab follows on GitHub, orbiting a blue giant. Bigger planets have more followers; ringed ones are organizations. Tap a planet, then enter its system to follow the graph outward.':HP0;
@@ -709,7 +710,7 @@ const isLocked=k=>k==='home'||SCANNED.has(k);
 function galLbl(){const m=GN.filter(n=>n.k!=='home'&&SCANNED.has(n.k)).length;galLb.textContent=GN.length?GN.length+' systems charted · '+m+' signatures locked · drag to pan, scroll to zoom, click a system':'Charting the galaxy…'}
 const COMC=['255,154,60','185,166,255','90,230,200','255,120,150','120,190,255','240,220,110','160,240,120','255,170,220','140,150,255','220,140,90','110,220,240','250,200,160'];let GC=[],GMUT=new Set(),GLABZ=1.8,GZMAX=7;
 function layoutGalaxy(){const A=GRAPH.accounts,ids=Object.keys(A),ix={},pre=ids.every(l=>typeof A[l].x==='number');
- GN=ids.map((l,i)=>{ix[l]=i;const a=A[l],s=hashN(l)%628/100,d=.15+Math.min(a.depth||0,4)*.4;return{id:l,k:keyOf(l),l,a,x:pre?a.x:Math.cos(s)*d,y:pre?a.y:Math.sin(s)*d,vx:0,vy:0,r:2+Math.log10((a.fw||0)+1)*1.1+Math.sqrt(a.fi||0)*.3,ph:hashN(l)%100/16,c:a.c===undefined?0:a.c}});
+ GN=ids.map((l,i)=>{ix[l]=i;const a=A[l],s=hashN(l)%628/100,d=.15+Math.min(a.depth||0,4)*.4;return{id:l,k:keyOf(l),l,a,x:pre?a.x:Math.cos(s)*d,y:pre?a.y:Math.sin(s)*d,vx:0,vy:0,r:Math.min(17,1.5+Math.pow(a.fw||0,.25)*.6+Math.sqrt(a.fi||0)*.15),bh:isBHk(keyOf(l)),br:Math.max(.12,Math.min(1,Math.log10((a.rp||0)+1)/2.4)),ph:hashN(l)%100/16,c:a.c===undefined?0:a.c}});
  const rt=GN[ix[ROOTL]];for(const[id,nm,dx]of[['stars','Starred',-.05],['follows','Following',.05]]){ix[id]=GN.length;GN.push({id,k:id,l:id,sp:nm,a:{depth:0,follows:[],top:[]},x:rt.x+dx,y:rt.y+.05,vx:0,vy:0,r:3,ph:1.3,c:-1})}
  GE=[];for(const n of GN)for(const t of n.a.follows||[])if(ix[t]!==undefined&&t!==n.id)GE.push([ix[n.id],ix[t]]);GE.push([ix[ROOTL],ix.stars],[ix.stars,ix.follows]);
  const es=new Set(GE.map(([i,j])=>i+'|'+j));GMUT=new Set(GE.filter(([i,j])=>es.has(j+'|'+i)).map(([i,j])=>i+'|'+j));
@@ -744,9 +745,9 @@ function drawGal(){if(!galOn||GW<2)return;const t=performance.now()/1000,c=gx;c.
   if(!reduce){const u=(t*.25+e*.137)%1;c.fillStyle='rgba(225,215,255,.95)';c.beginPath();c.arc(x1+(x2-x1)*u,y1+(y2-y1)*u,1.7,0,7);c.fill()}}
  if(gc.z<GLABZ){c.font='600 13px Inter,sans-serif';c.textAlign='center';for(const o of GC.slice(0,8)){const[x,y]=G(o),lb='@'+o.hub.l+' cluster · '+o.n;c.lineWidth=3;c.strokeStyle='#02040a';c.strokeText(lb,x,y-Math.max(30,o.r*Z*1.1));c.fillStyle='rgba('+o.col+',.6)';c.fillText(lb,x,y-Math.max(30,o.r*Z*1.1))}c.textAlign='left';c.lineWidth=1}
  c.font='500 12px Inter,sans-serif';
- for(const n of GN){const[x,y]=G(n);n.sx=x;n.sy=y;if(x<-120||y<-120||x>GW+120||y>GHt+120)continue;const C=getSys(n.k).sun,R=n.r*1.3*zs*(GN.length>200?.75:1),vis=VISITED.has(n.id),lk=isLocked(n.k),focus=hotN(n);n.sr=R;
-  if(R<3&&!focus){c.fillStyle='rgba('+C[4]+','+(vis?.6:lk?.45:.25)+')';c.beginPath();c.arc(x,y,R*2,0,7);c.fill()}else{const g=c.createRadialGradient(x,y,0,x,y,R*3.2);g.addColorStop(0,'rgba('+C[4]+','+(vis?.95:lk?.7:.42)+')');g.addColorStop(1,'rgba('+C[4]+',0)');c.fillStyle=g;c.beginPath();c.arc(x,y,R*3.2,0,7);c.fill()}
-  c.fillStyle=n.id===ROOTL?'#000':'#fff';c.beginPath();c.arc(x,y,Math.max(1.6,R*.7),0,7);c.fill();if(n.id===ROOTL){c.strokeStyle='rgba(255,205,150,.95)';c.lineWidth=1.3;c.beginPath();c.arc(x,y,Math.max(2,R*.75),0,7);c.stroke();c.lineWidth=1}
+ for(const n of GN){const[x,y]=G(n);n.sx=x;n.sy=y;if(x<-120||y<-120||x>GW+120||y>GHt+120)continue;const C=n.bh?[0,0,0,0,'255,170,90']:getSys(n.k).sun,R=n.r*1.3*zs*(GN.length>200?.75:1),vis=VISITED.has(n.id),lk=isLocked(n.k),focus=hotN(n);n.sr=R;
+  const br=n.br===undefined?.7:n.br,bf=.3+.7*br;if(R<3&&!focus){c.fillStyle='rgba('+C[4]+','+(vis?.6:lk?.45:.25)*bf*1.3+')';c.beginPath();c.arc(x,y,R*2,0,7);c.fill()}else{const GR=R*(2.2+1.8*br),g=c.createRadialGradient(x,y,0,x,y,GR);g.addColorStop(0,'rgba('+C[4]+','+Math.min(1,(vis?.95:lk?.7:.42)*bf*1.25)+')');g.addColorStop(1,'rgba('+C[4]+',0)');c.fillStyle=g;c.beginPath();c.arc(x,y,GR,0,7);c.fill()}
+  c.fillStyle=n.bh?'#000':'rgba(255,255,255,'+(.45+.55*br)+')';c.beginPath();c.arc(x,y,Math.max(1.6,R*.7),0,7);c.fill();if(n.bh){c.strokeStyle='rgba(255,205,150,'+(.4+.6*br)+')';c.lineWidth=1.3;c.beginPath();c.arc(x,y,Math.max(2,R*.75),0,7);c.stroke();c.lineWidth=1}
   const tops=n.sp?(n.id==='stars'?(DATA.stars||[]).map(p=>({n:p.n,lang:p.t[0]})):[]):(n.a.top||[]).map(f=>GRAPH.repos[f]).filter(Boolean);
   if(focus||R>5)for(let k=0;k<tops.length;k++){const orr=R*1.7+k*R*.5,an=(reduce?0:t)*(.5/(1+k*.25))+k*2.4+n.ph,px=x+Math.cos(an)*orr,py=y+Math.sin(an)*orr*.55;
    if(gc.z>1.6||focus){c.strokeStyle='rgba(255,255,255,'+(focus?.09:.04)+')';c.beginPath();c.ellipse(x,y,orr,orr*.55,0,0,7);c.stroke()}
