@@ -11,3 +11,13 @@ Live: https://ramnet-lab.github.io/
 New public repos and branches are picked up from the GitHub API on page load.
 
 Star Trek sound effects courtesy of [TrekCore.com](https://www.trekcore.com/audio/). Ships are fan homages; their designs and sounds belong to their owners.
+
+## Orbital graph
+
+A wormhole near the home system leads to a system of recently starred repos, and from there to the accounts Ramnet Lab follows. Each followed account has its own system: its ten most-starred starred repos as planets (branches as moons), and wormholes to the accounts it follows. The Galaxy chart in the science deck shows the whole charted graph; click a system to jump to it.
+
+The graph is a snapshot in `graph.json`, built by hand so visitors make no extra GitHub API calls:
+
+    GH_TOKEN=$(gh auth token) python3 tools/crawl.py
+
+Systems beyond the snapshot are "uncharted" and load live from the GitHub API when entered.
