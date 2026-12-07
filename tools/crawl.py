@@ -1,27 +1,62 @@
 #!/usr/bin/env python3
 """Build graph.json for the orbital graph.
 
-Starts at ROOT and walks the "following" graph DEPTH hops out. For every
-account it records profile basics, who it follows (capped), and the TOP repos
-it has starred, ranked by stargazer count. Accounts that star nothing (most
-orgs) show their own most-starred repos instead. Branch lists are fetched once per
-repo so planets can carry their branches as moons.
+Starts at ROOT and grows the galaxy along "following" links. Each round it
+charts the uncharted accounts that the most charted accounts already follow,
+so the crawl heads for the hubs of the network rather than whoever comes
+first in a follow list. For every account it records profile basics, its
+full follow list (kept as edges wherever it points inside the galaxy) and the
+TOP repos it has starred, ranked by stargazers. Accounts that star nothing
+(most orgs) show their own most-starred repos instead. Branch lists are
+fetched once per repo so planets carry their branches as moons.
+
+After the crawl it finds communities (label propagation) and lays the galaxy
+out (force-directed, numpy), so the page does not have to.
+
+Every API answer is cached under tools/.cache, so a rerun only fetches what
+is new or older than CACHE_DAYS. Stop it any time and run it again.
 
 Run by hand from the repo root:
     GH_TOKEN=$(gh auth token) python3 tools/crawl.py
+    MAX_ACCOUNTS=2000 GH_TOKEN=$(gh auth token) python3 tools/crawl.py
 The token is only used for the API calls; nothing about it is written out.
 """
-import json, os, time, urllib.error, urllib.request
+import hashlib, json, os, random, time, urllib.error, urllib.request
+from collections import Counter, defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 
+import numpy as np
+
 ROOT = 'Ramnet-Lab'
-DEPTH = 2          # hops of "following" to chart
-FOLLOW_CAP = 8     # follows kept per account (root keeps all)
-TOP = 10           # starred repos per account, by stargazers
-STAR_PAGES = 10    # up to 1000 starred repos scanned per account
-MOONS = 7          # branch names kept per repo
-OUT = os.path.join(os.path.dirname(__file__), '..', 'graph.json')
+MAX_ACCOUNTS = int(os.environ.get('MAX_ACCOUNTS', 1000))
+BATCH = 40          # accounts charted per round before re-ranking candidates
+FOLLOW_PAGES = 5    # up to 500 follows read per account
+UNCHARTED = 4       # follows outside the galaxy kept per account, for live exploration
+TOP = 10            # starred repos per account, by stargazers
+STAR_PAGES = 10     # up to 1000 starred repos scanned per account
+MOONS = 7           # branch names kept per repo
+CACHE_DAYS = 14
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, '..', 'graph.json')
+CACHE = os.path.join(HERE, '.cache')
 TOKEN = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
+
+
+def cpath(kind, key):
+    return os.path.join(CACHE, kind, hashlib.sha1(key.encode()).hexdigest()[:16] + '.json')
+
+
+def cached(kind, key, fn):
+    p = cpath(kind, key)
+    if os.path.exists(p) and time.time() - os.path.getmtime(p) < CACHE_DAYS * 86400:
+        with open(p) as f:
+            return json.load(f)
+    v = fn()
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + '.tmp', 'w') as f:
+        json.dump(v, f)
+    os.replace(p + '.tmp', p)
+    return v
 
 
 def get(path):
@@ -29,27 +64,54 @@ def get(path):
     if TOKEN:
         hdr['Authorization'] = 'Bearer ' + TOKEN
     req = urllib.request.Request('https://api.github.com/' + path, headers=hdr)
-    for attempt in range(4):
+    for attempt in range(6):
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
-                return json.load(r)
+                left = int(r.headers.get('X-RateLimit-Remaining', 999))
+                body = json.load(r)
+                if left < 40:
+                    wait = int(r.headers.get('X-RateLimit-Reset', time.time() + 60)) - time.time() + 5
+                    print('  rate limit nearly spent, sleeping %d min' % (wait // 60 + 1), flush=True)
+                    time.sleep(max(wait, 5))
+                return body
         except urllib.error.HTTPError as e:
-            if e.code in (404, 409, 451):
+            if e.code in (404, 409, 410, 451, 422):
                 return None
-            if e.code in (403, 429, 502, 503) and attempt < 3:
-                time.sleep(20 * (attempt + 1))
+            if e.code in (403, 429) and e.headers.get('X-RateLimit-Remaining') == '0':
+                wait = int(e.headers.get('X-RateLimit-Reset', time.time() + 60)) - time.time() + 5
+                print('  rate limit hit, sleeping %d min' % (wait // 60 + 1), flush=True)
+                time.sleep(max(wait, 5))
+                continue
+            if e.code in (403, 429, 500, 502, 503) and attempt < 5:
+                time.sleep(15 * (attempt + 1))
                 continue
             raise
-        except urllib.error.URLError:
-            if attempt < 3:
+        except (urllib.error.URLError, TimeoutError):
+            if attempt < 5:
                 time.sleep(5)
                 continue
             raise
 
 
-def account(login):
-    u = get('users/' + login) or {}
-    fol = get('users/%s/following?per_page=100' % login) or []
+def slim(r):
+    return {
+        'n': r['name'], 'full': r['full_name'], 'sg': r.get('stargazers_count', 0),
+        'lang': r.get('language') or '', 'd': (r.get('description') or '')[:200],
+        'owner': r['owner']['login'], 'db': r.get('default_branch') or 'main',
+        'url': r.get('html_url') or '',
+    }
+
+
+def fetch_account(login):
+    u = get('users/' + login)
+    if not u:
+        return None
+    fol = []
+    for page in range(1, FOLLOW_PAGES + 1):
+        batch = get('users/%s/following?per_page=100&page=%d' % (login, page)) or []
+        fol += [f['login'] for f in batch]
+        if len(batch) < 100:
+            break
     stars = []
     for page in range(1, STAR_PAGES + 1):
         batch = get('users/%s/starred?per_page=100&page=%d' % (login, page)) or []
@@ -62,7 +124,7 @@ def account(login):
         stars = [r for r in (get('users/%s/repos?per_page=100&type=owner' % login) or []) if not r.get('private')]
     stars.sort(key=lambda r: r.get('stargazers_count', 0), reverse=True)
     return {
-        'login': login,
+        'login': u.get('login') or login,
         'name': u.get('name') or '',
         'bio': (u.get('bio') or '')[:240],
         'av': u.get('avatar_url') or '',
@@ -70,62 +132,163 @@ def account(login):
         'fg': u.get('following', 0),
         'rp': u.get('public_repos', 0),
         'org': u.get('type') == 'Organization',
-        'follows': [f['login'] for f in fol],
+        'follows': fol,
         'mode': mode,
         'scanned': len(stars),
-        'top': stars[:TOP],
+        'top': [slim(r) for r in stars[:TOP]],
     }
 
 
-def main():
-    accounts, repos, depth = {}, {}, {ROOT: 0}
-    frontier = [ROOT]
-    with ThreadPoolExecutor(6) as pool:
-        for d in range(DEPTH + 1):
-            got = list(pool.map(account, frontier))
-            nxt = []
-            for a in got:
-                login = a['login']
-                cap = None if login == ROOT else FOLLOW_CAP
-                a['follows'] = a['follows'][:cap]
-                a['depth'] = depth[login]
-                top = []
-                for r in a.pop('top'):
-                    full = r['full_name']
-                    if full not in repos:
-                        repos[full] = {
-                            'n': r['name'], 'full': full, 'sg': r.get('stargazers_count', 0),
-                            'lang': r.get('language') or '', 'd': (r.get('description') or '')[:240],
-                            'owner': r['owner']['login'], 'db': r.get('default_branch') or 'main',
-                            'url': r.get('html_url') or '', 'by': [],
-                        }
-                    if a['mode'] == 'starred':
-                        repos[full]['by'].append(login)
-                    top.append(full)
-                a['top'] = top
-                accounts[login] = a
-                if d < DEPTH:
-                    for f in a['follows']:
-                        if f not in depth:
-                            depth[f] = d + 1
-                            nxt.append(f)
-            print('depth %d: %d accounts charted, %d next' % (d, len(got), len(nxt)))
-            frontier = nxt
+def account(login):
+    return cached('acct', login.lower(), lambda: fetch_account(login))
 
-        def branches(full):
-            b = get('repos/%s/branches?per_page=100' % full) or []
-            return full, [x['name'] for x in b]
 
+def branches(full):
+    def f():
+        b = get('repos/%s/branches?per_page=100' % full) or []
+        return [x['name'] for x in b]
+    return full, cached('br', full.lower(), f)
+
+
+def crawl():
+    accounts, dead = {}, set()
+    low = {}  # lowercased login -> charted login
+    queue = [ROOT]
+    with ThreadPoolExecutor(8) as pool:
+        while queue and len(accounts) < MAX_ACCOUNTS:
+            for login, a in zip(queue, pool.map(account, queue)):
+                if not a:
+                    dead.add(login.lower())
+                    continue
+                accounts[a['login']] = a
+                low[a['login'].lower()] = a['login']
+            score = Counter()
+            for a in accounts.values():
+                for f in set(a['follows']):
+                    if f.lower() not in low and f.lower() not in dead:
+                        score[f] += 1
+            room = MAX_ACCOUNTS - len(accounts)
+            root_f = [f for f in accounts[ROOT]['follows'] if f.lower() not in low and f.lower() not in dead]
+            ranked = root_f + [f for f, _ in sorted(score.items(), key=lambda kv: (-kv[1], hashlib.sha1(kv[0].lower().encode()).hexdigest())) if f not in root_f]
+            queue = ranked[:min(BATCH if len(accounts) > 1 else 200, room)]
+            top = score.most_common(1)
+            print('%d accounts charted, %d candidates%s' % (
+                len(accounts), len(score), ', next hub @%s (%d links)' % top[0] if top else ''), flush=True)
+
+        repos = {}
+        for a in accounts.values():
+            for r in a['top']:
+                repos.setdefault(r['full'], dict(r, by=[]))
+                if a['mode'] == 'starred':
+                    repos[r['full']]['by'].append(a['login'])
+        print('reading branches of %d repos' % len(repos), flush=True)
         for full, names in pool.map(branches, list(repos)):
             r = repos[full]
             db = r['db']
             ordered = ([db] if db in names else []) + [n for n in names if n != db]
             r['b'] = (ordered or [db])[:MOONS]
             r['nb'] = len(names) or 1
-    print('%d repos, %d accounts' % (len(repos), len(accounts)))
+    return accounts, repos, low
+
+
+def communities(ids, nbr):
+    """Label propagation, seeded so the same graph always gives the same answer."""
+    rnd = random.Random(7)
+    lab = {i: i for i in ids}
+    order = list(ids)
+    for _ in range(30):
+        rnd.shuffle(order)
+        moved = 0
+        for i in order:
+            if not nbr[i]:
+                continue
+            c = Counter(lab[j] for j in nbr[i])
+            best = max(c.values())
+            pick = min(l for l, v in c.items() if v == best)
+            if pick != lab[i] and c[lab[i]] < best:
+                lab[i] = pick
+                moved += 1
+        if not moved:
+            break
+    size = Counter(lab.values())
+    rank = {l: k for k, (l, _) in enumerate(size.most_common())}
+    return {i: rank[lab[i]] for i in ids}
+
+
+def layout(ids, edges, comm, root):
+    n = len(ids)
+    ix = {l: k for k, l in enumerate(ids)}
+    rnd = np.random.default_rng(11)
+    nc = max(comm.values()) + 1
+    ang = np.array([2 * np.pi * comm[l] / max(nc, 1) * 2.399 for l in ids])
+    rad = np.array([0.3 + 0.5 * min(comm[l], 12) / 12 for l in ids])
+    pos = np.stack([np.cos(ang) * rad, np.sin(ang) * rad], 1) + rnd.normal(0, .05, (n, 2))
+    pos[ix[root]] = 0
+    E = np.array([[ix[a], ix[b]] for a, b in edges if a in ix and b in ix], dtype=int).reshape(-1, 2)
+    k = 1.0 / np.sqrt(n)
+    temp = 0.1
+    for it in range(350):
+        d = pos[:, None, :] - pos[None, :, :]
+        dist2 = (d ** 2).sum(-1) + 1e-4
+        disp = (d * (k * k / dist2)[:, :, None]).sum(1)
+        if len(E):
+            v = pos[E[:, 1]] - pos[E[:, 0]]
+            L = np.sqrt((v ** 2).sum(1)) + 1e-6
+            f = (v * (L / k)[:, None]) * .5
+            np.add.at(disp, E[:, 0], f)
+            np.add.at(disp, E[:, 1], -f)
+        disp -= pos * .02 * n * k  # gentle pull to the centre keeps islands in view
+        ln = np.sqrt((disp ** 2).sum(1)) + 1e-9
+        pos += disp / ln[:, None] * np.minimum(ln, temp)[:, None]
+        pos -= pos[ix[root]]
+        temp = max(temp * .985, .002)
+    R = np.percentile(np.sqrt((pos ** 2).sum(1)), 98) or 1
+    pos = np.clip(pos / R, -1.2, 1.2)
+    return {l: (round(float(pos[ix[l], 0]), 4), round(float(pos[ix[l], 1]), 4)) for l in ids}
+
+
+def main():
+    accounts, repos, low = crawl()
+    ids = list(accounts)
+    out = {}
+    nbr = defaultdict(set)
+    edges = []
+    for l, a in accounts.items():
+        inside = []
+        for f in a['follows']:
+            t = low.get(f.lower())
+            if t and t != l and t not in inside:
+                inside.append(t)
+        for t in inside:
+            edges.append((l, t))
+            nbr[l].add(t)
+            nbr[t].add(l)
+        outside = [f for f in a['follows'] if f.lower() not in low][:UNCHARTED]
+        out[l] = dict({k: v for k, v in a.items() if k not in ('follows', 'top')},
+                      follows=inside + outside, fi=0, top=[r['full'] for r in a['top']])
+    for _, t in edges:
+        out[t]['fi'] += 1
+    # depth = hops from ROOT along follows inside the galaxy
+    depth = {ROOT: 0}
+    dq = deque([ROOT])
+    while dq:
+        l = dq.popleft()
+        for t in out[l]['follows']:
+            if t in out and t not in depth:
+                depth[t] = depth[l] + 1
+                dq.append(t)
+    comm = communities(ids, nbr)
+    print('laying out %d systems, %d links, %d communities' % (len(ids), len(edges), len(set(comm.values()))), flush=True)
+    pos = layout(ids, edges, comm, ROOT)
+    for l in ids:
+        o = out[l]
+        o['depth'] = depth.get(l, 9)
+        o['c'] = comm[l]
+        o['x'], o['y'] = pos[l]
+    print('%d repos, %d accounts' % (len(repos), len(out)))
     with open(OUT, 'w') as f:
         json.dump({'root': ROOT, 'built': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
-                   'accounts': accounts, 'repos': repos}, f, separators=(',', ':'))
+                   'accounts': out, 'repos': repos}, f, separators=(',', ':'))
 
 
 if __name__ == '__main__':
