@@ -45,7 +45,7 @@ input[type=range]{accent-color:var(--hot);width:96px}
 .band{padding:clamp(28px,4vw,64px) max(4vw,16px)}
 .band>h2{font-size:clamp(28px,3.4vw,40px);max-width:1240px;margin:0 auto 24px}
 .cic{--am:#ff9a3c;--amd:color-mix(in srgb,var(--am) 35%,transparent);background:radial-gradient(80% 60% at 50% 0,#0b1424,#05070d 70%);border-top:1px solid var(--amd);padding:clamp(28px,4vw,56px) max(4vw,16px)}
-.cic-in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:240px minmax(0,1fr) 300px;grid-template-areas:'head head head' 'st map ro';gap:16px}
+.cic-in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:240px minmax(0,1fr) 300px;grid-template-areas:'head head head' 'gal gal gal' 'st map ro';gap:16px}
 .cic-head{grid-area:head}.cic-head h2{font-size:clamp(28px,3.4vw,40px);color:var(--am)}.cic-head p{margin:.4em 0 0;color:var(--dim)}
 .stations{grid-area:st;display:flex;flex-direction:column;gap:8px}
 .st{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border:1px solid var(--amd);background:linear-gradient(90deg,color-mix(in srgb,var(--am) 8%,transparent),transparent);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
@@ -56,14 +56,35 @@ input[type=range]{accent-color:var(--hot);width:96px}
 .mapwrap{grid-area:map;position:relative;min-height:520px;border:1px solid var(--amd);background:#03060b;overflow:hidden}
 .mapwrap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 .mapwrap::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,154,60,.05) 0 1px,transparent 1px 3px)}
-#sysview,#galaxy{position:absolute;right:12px;top:12px;z-index:1;color:var(--am);border-color:var(--amd);background:rgba(5,8,14,.8)}
-#galaxy{top:64px}
+#sysview{position:absolute;right:12px;top:12px;z-index:1;color:var(--am);border-color:var(--amd);background:rgba(5,8,14,.8)}
+.galwrap{grid-area:gal;position:relative;height:min(78vh,780px);min-height:440px;border:1px solid var(--amd);background:#02040a;overflow:hidden}
+.galwrap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.galwrap::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(185,166,255,.035) 0 1px,transparent 1px 3px)}
+.galhud{position:absolute;right:12px;top:12px;z-index:1;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 24px)}
+.galhud button,.galhud select{min-height:40px;border-radius:0;padding:0 12px;color:var(--am);border:1px solid var(--amd);background:rgba(5,8,14,.88);font:600 14px Sora,Inter,sans-serif}
+.galhud select{max-width:12em}
+.galcard{position:absolute;left:12px;top:12px;z-index:1;width:min(320px,calc(100% - 24px));padding:14px 16px;background:rgba(8,8,16,.93);border:1px solid rgba(160,130,255,.5);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.galcard[hidden]{display:none}
+.galcard h3{font-size:22px;color:#ffe2c4;overflow-wrap:anywhere}.galcard p{margin:.35em 0;color:var(--dim);font-size:14px}.galcard .fq{color:#b9a6ff;font-variant-numeric:tabular-nums}.galcard ul{margin:6px 0;padding-left:18px;font-size:13px;color:var(--dim)}
+.galcard .jbtn:disabled{opacity:.55;cursor:default}
+#gallbl{z-index:1}
+@media(max-width:600px){.galcard{top:auto;bottom:40px}.galhud select{max-width:9em}}
+.scan{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(2,2,8,.74);backdrop-filter:blur(3px)}
+.scan[hidden]{display:none}
+.scan-in{width:min(780px,100%);padding:22px 24px;background:linear-gradient(180deg,rgba(160,130,255,.16),transparent 40%),rgba(8,8,16,.97);border:1px solid rgba(160,130,255,.55);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.scan h3{font:600 24px Sora,Inter,sans-serif;color:#e4dcff;overflow-wrap:anywhere}.scan-sub{color:var(--dim);font-size:15px;margin:.4em 0 12px}
+.scan-ref{display:flex;align-items:center;gap:12px;font-size:13px;color:#b9a6ff}#sigref{width:180px;height:56px;flex:none;border:1px solid rgba(160,130,255,.35)}
+#spec{display:block;width:100%;height:min(240px,40vh);margin-top:12px;border:1px solid rgba(160,130,255,.35);cursor:ew-resize;touch-action:none}
+#tune{width:100%;accent-color:#b9a6ff;margin:12px 0;min-height:32px}
+.scan-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}#freq{font:600 16px Sora,Inter,sans-serif;color:#e4dcff;font-variant-numeric:tabular-nums;min-width:14em}
+.lockm{flex:1;min-width:120px;height:8px;background:rgba(255,255,255,.08)}.lockm i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8f7bff,#7fe0b0)}
+#scanX{border-radius:0;color:#e4dcff;border-color:rgba(160,130,255,.5);background:rgba(120,100,255,.12)}
 .maplbl{position:absolute;left:14px;bottom:12px;z-index:1;font-size:13px;color:var(--am)}
 .readout{grid-area:ro;border:1px solid var(--amd);padding:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--am) 10%,transparent),transparent 40%)}
 .readout h3{font-size:24px;color:#ffe2c4}.readout p{margin:.5em 0;color:var(--dim);font-size:15px}
 .readout dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:12px 0;font-size:14px}.readout dt{color:var(--am)}.readout dd{margin:0;overflow-wrap:anywhere}
 .readout ul{margin:6px 0 10px;padding-left:18px;font-size:14px;color:var(--dim)}
-@media(max-width:960px){.cic-in{grid-template-columns:minmax(0,1fr);grid-template-areas:'head' 'st' 'map' 'ro'}.stations{flex-direction:row;overflow-x:auto;padding-bottom:4px}.st{flex:none;min-width:190px}.mapwrap{min-height:min(90vw,460px)}}
+@media(max-width:960px){.cic-in{grid-template-columns:minmax(0,1fr);grid-template-areas:'head' 'gal' 'st' 'map' 'ro'}.galwrap{height:min(120vw,620px)}.stations{flex-direction:row;overflow-x:auto;padding-bottom:4px}.st{flex:none;min-width:190px}.mapwrap{min-height:min(90vw,460px)}}
 footer{border-top:1px solid var(--line);color:var(--dim);font-size:14px}
 footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
 @media(max-width:600px){
@@ -119,6 +140,7 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 </head>
 <body>
 <div class="gate" id="gate"><canvas id="warp" aria-hidden="true"></canvas><div class="gi"><div><h1>Ramnet Lab system</h1><p>Quantum drive standing by</p><button id="engage" type="button" autofocus>Engage</button></div></div></div>
+<div class="scan" id="scanner" hidden role="dialog" aria-modal="true" aria-labelledby="scanT"><div class="scan-in"><h3 id="scanT">Spectrum scan</h3><p class="scan-sub"></p><div class="scan-ref"><canvas id="sigref" aria-hidden="true"></canvas><span>Target signature: three emission lines with this spacing</span></div><canvas id="spec" aria-label="Live spectrum with tuner markers"></canvas><input id="tune" type="range" min="0" max="1000" step="0.5" aria-label="Tuner frequency"><div class="scan-row"><span id="freq"></span><div class="lockm" aria-hidden="true"><i></i></div><button id="scanX" type="button">Abort</button></div></div></div>
 <section class="sim" aria-label="Black hole simulation of projects">
   <div class="stage"><canvas id="c" aria-label="Planets orbiting a black hole. Each planet is a project; select one to read about it."></canvas><div class="vig"></div><div class="toast" id="toast" role="status"></div></div>
   <div class="head"><h1>Ramnet Lab</h1><p>Eight projects in orbit around one black hole. Tap a planet to read about it. Drag empty space to move the system, scroll to zoom, and double-click empty space to orbit the camera. Drag a planet or ship to throw it; double-click one to lock its orbit. Click a ship to track it; press S to scan.</p><div class="hudline" id="hudline"></div></div>
@@ -129,8 +151,9 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 <section class="cic" aria-label="Science deck">
  <div class="cic-in">
   <header class="cic-head"><h2>Science deck</h2><p>Pick a station to bring its project up on the galaxy map.</p></header>
+  <div class="galwrap"><canvas id="gal" aria-label="Galaxy chart: every charted system with its planets, linked by wormhole lanes. Select a system to read about it and travel there."></canvas><div class="galhud"><select id="galsel" aria-label="Find a system"></select><button id="ghere" type="button">You are here</button><button id="gzin" type="button" aria-label="Zoom in">+</button><button id="gzout" type="button" aria-label="Zoom out">−</button><button id="gfit" type="button">Fit</button></div><article class="galcard" id="galcard" hidden aria-live="polite"></article><span class="maplbl" id="gallbl">Charting the galaxy…</span></div>
   <nav class="stations" id="stations" aria-label="Projects"></nav>
-  <div class="mapwrap"><canvas id="map" aria-label="Top-down map of the project system. Select a station to zoom to its planet."></canvas><button id="sysview" type="button">System view</button><button id="galaxy" type="button" aria-pressed="false">Galaxy chart</button><span class="maplbl" id="maplbl">Ramnet system · full survey</span></div>
+  <div class="mapwrap"><canvas id="map" aria-label="Top-down map of the project system. Select a station to zoom to its planet."></canvas><button id="sysview" type="button">System view</button><span class="maplbl" id="maplbl">Ramnet system · full survey</span></div>
   <article class="readout" id="readout" aria-live="polite"></article>
  </div>
 </section>
@@ -401,12 +424,12 @@ buildStations();
 let mapFocus=-1,MW=1,MH=1,mdpr=1;const mcam={x:0,y:0,z:1};
 function msize(){const b=mc.getBoundingClientRect();mdpr=Math.min(devicePixelRatio||1,2);MW=b.width;MH=b.height;mc.width=MW*mdpr|0;mc.height=MH*mdpr|0}
 const mro=new ResizeObserver(msize);mro.observe(mc);
-document.getElementById('sysview').addEventListener('click',()=>{mapFocus=-1;if(gmode)galB.click();mlbl.textContent=sysLbl()});
+document.getElementById('sysview').addEventListener('click',()=>{mapFocus=-1;mlbl.textContent=sysLbl()});
 function readout(){const p=P[sel];if(!p)return;ro2.innerHTML='<h3></h3><p></p><dl><dt>Orbit</dt><dd class="o"></dd><dt>Stack</dt><dd class="s"></dd><dt>Access</dt><dd class="a"></dd></dl><dt style="color:var(--am);font-size:14px">Moons (branches)</dt><ul></ul>'+(p.u?'<a class="link" target="_blank" rel="noopener"></a>':'');
   ro2.querySelector('h3').textContent=p.n;ro2.querySelector('p').textContent=p.d;ro2.querySelector('.o').textContent=((p.rmin+p.rmax)/2).toFixed(1)+' horizon radii';ro2.querySelector('.s').textContent=p.t.join(', ');ro2.querySelector('.a').textContent=p.u?'Public repository':'Private repository';
   ro2.querySelector('ul').innerHTML=p.b.map(()=>'<li></li>').join('');ro2.querySelectorAll('li').forEach((l,j)=>l.textContent=p.b[j]);const a=ro2.querySelector('a');if(a){a.href=p.u;a.textContent='Code on GitHub →'}
   stEl.querySelectorAll('.st').forEach((b,i)=>b.setAttribute('aria-pressed',i===sel));if(mapFocus>=0)mlbl.textContent='Tracking '+p.n+' · '+p.b.length+(p.b.length===1?' moon':' moons')}
-function drawMap(dt){if(MW<2)return;if(gmode){drawGalaxy();return}const B=Math.min(MW,MH)/2/17.5,f=mapFocus>=0?P[mapFocus]:null,tz=f?3.4:1,tx=f&&!f.fall?f.x:0,ty=f&&!f.fall?f.y:0,k=Math.min(1,dt*3);
+function drawMap(dt){drawGal();if(MW<2)return;const B=Math.min(MW,MH)/2/17.5,f=mapFocus>=0?P[mapFocus]:null,tz=f?3.4:1,tx=f&&!f.fall?f.x:0,ty=f&&!f.fall?f.y:0,k=Math.min(1,dt*3);
   mcam.x+=(tx-mcam.x)*k;mcam.y+=(ty-mcam.y)*k;mcam.z+=(tz-mcam.z)*k;const Z=B*mcam.z,M=(x,y)=>[MW/2+(x-mcam.x)*Z,MH/2+(y-mcam.y)*Z];
   mx.setTransform(mdpr,0,0,mdpr,0,0);mx.fillStyle='#03060b';mx.fillRect(0,0,MW,MH);const am='255,154,60';
   const step=mcam.z>2?1:2,x0=Math.floor((mcam.x-MW/2/Z)/step)*step,y0=Math.floor((mcam.y-MH/2/Z)/step)*step;mx.strokeStyle='rgba('+am+',.07)';mx.lineWidth=1;mx.beginPath();
@@ -424,7 +447,7 @@ function drawMap(dt){if(MW<2)return;if(gmode){drawGalaxy();return}const B=Math.m
   for(const f of fighters){const[x,y]=M(f.x,f.y);mx.fillStyle='rgba(120,220,255,.8)';mx.fillRect(x-1,y-1,2,2)}
   for(const m of missiles){const[x,y]=M(m.x,m.y);mx.fillStyle='#ff5d6c';mx.fillRect(x-1.5,y-1.5,3,3)}
   for(const d of debris){const[x,y]=M(d.x,d.y);mx.fillStyle='rgba(255,190,140,.6)';mx.fillRect(x,y,1.5,1.5)}}
-mc.addEventListener('click',e=>{if(gmode){const n=galPick(e);if(n){document.querySelector('.sim').scrollIntoView({behavior:reduce?'auto':'smooth'});jumpKey(keyOf(n.l))}return}const b=mc.getBoundingClientRect(),cx2=e.clientX-b.left,cy2=e.clientY-b.top,Z=Math.min(MW,MH)/2/17.5*mcam.z;let best=-1,bd=28;P.forEach((p,i)=>{const d=Math.hypot(MW/2+(p.x-mcam.x)*Z-cx2,MH/2+(p.y-mcam.y)*Z-cy2);if(d<bd){bd=d;best=i}});if(best>=0){sel=best;mapFocus=best;render()}});
+mc.addEventListener('click',e=>{const b=mc.getBoundingClientRect(),cx2=e.clientX-b.left,cy2=e.clientY-b.top,Z=Math.min(MW,MH)/2/17.5*mcam.z;let best=-1,bd=28;P.forEach((p,i)=>{const d=Math.hypot(MW/2+(p.x-mcam.x)*Z-cx2,MH/2+(p.y-mcam.y)*Z-cy2);if(d<bd){bd=d;best=i}});if(best>=0){sel=best;mapFocus=best;render()}});
 function hit(e){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=-1,bd=1e9;P.forEach((p,i)=>{if(p.fall>0||p.sx===undefined)return;const d=Math.hypot(x-p.sx,y-p.sy);if(d<Math.max(p.sr+16,30)&&d<bd){bd=d;best=i}});return{i:best,x,y}}
 let hist=[],down=null,lastTap={o:null,t:0},aim=null;
 function pick(e){const h=hit(e);return{o:h.i>=0?P[h.i]:hitShip(e),i:h.i,x:h.x,y:h.y}}
@@ -604,7 +627,9 @@ async function liveAcct(l){const e=encodeURIComponent(l),mapR=j=>j.filter(r=>!r.
  return LIVEA[l]={login:l,name:u.name||'',bio:u.bio||'',av:u.av||'',fw:+u.fw||0,fg:+u.fg||0,rp:+u.rp||0,org:!!u.org,follows:fol.slice(0,8),top:st.slice(0,10),mode,live:true,scanned:st.length}}
 async function loadAcct(l){const a=acct(l)||await liveAcct(l);
  const top=(a.top||[]).map(f=>a.live?f:GRAPH.repos[f]).filter(Boolean),list=top.map((r,k)=>repoPlanet(r,k,a.live?0:(r.by||[]).length));
- const f=(a.follows||[]).filter(t=>t!==l).slice(0,8),n=f.length;WHS['acct:'+l]=f.map((t,i)=>{const a0=-1.6+(i-(n-1)/2)*.3;return{to:keyOf(t),a0,a:a0}});return list}
+ WHS['acct:'+l]=mkWHS((a.follows||[]).filter(t=>t!==l).slice(0,8).map(keyOf),'acct:'+l);return list}
+function mkWHS(fk,self){const n=fk.length,out=fk.map((to,i)=>{const a0=-1.6+(i-(n-1)/2)*.3;return{to,a0,a:a0}}),ln=lanesFor(self).filter(k=>k!==self&&!fk.includes(k)),m=ln.length;ln.forEach((to,i)=>{const a0=1.6+(i-(m-1)/2)*.35;out.push({to,a0,a:a0,lane:true})});return out}
+function lanesFor(k){if(LANES&&LANES.has(k))return[...LANES.get(k)].slice(0,4);if(!GN.length)return[];let sd=hashN('lane:'+k)||1;const r=()=>(sd=sd*16807%2147483647)/2147483647,o=[];for(let i=0;i<2;i++)o.push(GN[Math.floor(r()*GN.length)].k);return[...new Set(o)].filter(x=>x!==k)}
 function jbtn(el,txt,fn){const b=document.createElement('button');b.type='button';b.className='jbtn';b.textContent=txt;b.addEventListener('click',e=>{e.stopPropagation();fn()});el.insertBefore(b,el.querySelector('a.link'))}
 function starCard(el,p,main){const h=main?'h2':'h3';el.innerHTML='<'+h+'><span class="dot" style="color:'+p.c+'"></span><span class="nm"></span></'+h+'><p class="ow stats"></p><p class="ds"></p><div class="tags">'+p.t.map(()=>'<span></span>').join('')+'</div>'+(main?'<div class="stats" id="st"></div>':'')+'<p class="br stats"></p><p class="act"></p><a class="link" target="_blank" rel="noopener"></a>';
  el.querySelector('.nm').textContent=p.n;el.querySelector('.ow').textContent=p.full;el.querySelector('.ds').textContent=p.d;el.querySelectorAll('.tags span').forEach((s,i)=>s.textContent=p.t[i]);
@@ -621,23 +646,23 @@ function drawSun(){const C=getSys(sysName).sun,R=SH*K*.9,t=performance.now()/100
  g=cx.createRadialGradient(ox-R*.18,oy-R*.18,0,ox,oy,R);g.addColorStop(0,C[0]);g.addColorStop(.5,C[1]);g.addColorStop(.85,C[2]);g.addColorStop(1,C[3]);cx.fillStyle=g;cx.beginPath();cx.arc(ox,oy,R,0,7);cx.fill();
  cx.save();cx.beginPath();cx.arc(ox,oy,R,0,7);cx.clip();const im=sysName.startsWith('acct:')?avImg(sysName.slice(5)):null;if(im&&im.complete&&im.naturalWidth){cx.globalAlpha=.55;cx.drawImage(im,ox-R,oy-R,R*2,R*2);cx.globalAlpha=1;g=cx.createRadialGradient(ox,oy,R*.5,ox,oy,R);g.addColorStop(0,'rgba('+C[4]+',0)');g.addColorStop(1,'rgba('+C[5]+',.85)');cx.fillStyle=g;cx.fillRect(ox-R,oy-R,R*2,R*2)}
  let sd=11;const r=()=>(sd=sd*16807%2147483647)/2147483647;for(let k=0;k<60;k++){const a=r()*6.2832+t*.02*(1+r()),d=Math.sqrt(r())*R,sz=R*(.05+r()*.09),fl=.5+.5*Math.sin(t*(1+r()*2)+k);cx.fillStyle=k%2?'rgba(255,255,240,'+(.12*fl)+')':'rgba('+C[5]+','+(.14*fl)+')';cx.beginPath();cx.arc(ox+Math.cos(a)*d,oy+Math.sin(a)*d,sz,0,7);cx.fill()}cx.restore()}
-function sphere(x,y,R,dest,t,hot){let g=cx.createRadialGradient(x,y,R*.5,x,y,R*2.6);g.addColorStop(0,'rgba(140,110,255,'+(hot?.5:.35)+')');g.addColorStop(1,'rgba(140,110,255,0)');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,R*2.6,0,7);cx.fill();
- g=cx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,'rgba('+dest+',1)');g.addColorStop(.22,'rgba('+dest+',.35)');g.addColorStop(.6,'rgba(8,4,24,.96)');g.addColorStop(.92,'rgba(30,18,80,.95)');g.addColorStop(1,'rgba(120,100,255,.9)');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,R,0,7);cx.fill();
+function sphere(x,y,R,dest,t,hot,gl){gl=gl||'140,110,255';let g=cx.createRadialGradient(x,y,R*.5,x,y,R*2.6);g.addColorStop(0,'rgba('+gl+','+(hot?.5:.35)+')');g.addColorStop(1,'rgba('+gl+',0)');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,R*2.6,0,7);cx.fill();
+ g=cx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,'rgba('+dest+',1)');g.addColorStop(.22,'rgba('+dest+',.35)');g.addColorStop(.6,'rgba(8,4,24,.96)');g.addColorStop(.92,'rgba(30,18,80,.95)');g.addColorStop(1,'rgba('+gl+',.9)');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,R,0,7);cx.fill();
  cx.save();cx.beginPath();cx.arc(x,y,R*.95,0,7);cx.clip();let sd=5;const r=()=>(sd=sd*16807%2147483647)/2147483647;for(let k=0;k<18;k++){const a=r()*6.2832-t*.4,d=(.3+r()*.65)*R;cx.fillStyle='rgba(230,230,255,'+(.3+r()*.6)+')';cx.fillRect(x+Math.cos(a)*d,y+Math.sin(a)*d,1.2,1.2)}cx.restore();
  cx.globalCompositeOperation='lighter';cx.strokeStyle='rgba(210,225,255,'+(.55+.3*Math.sin(t*3))+')';cx.lineWidth=Math.max(1.2,R*.08);cx.beginPath();cx.arc(x,y,R*1.03,0,7);cx.stroke();cx.globalCompositeOperation='source-over'}
 function drawWormhole(){if(jumpT>=0&&jumpPh===1)return;const t=performance.now()/1000;
  for(const w of WHS[sysName]||[]){const[wx,wy]=whPos(w),[x,y]=S(wx,wy),R=Math.max(8,K*.5),dest=getSys(w.to).dc,hot=w===whHover,m=34;
   w.off=x<-R||y<-R||x>W+R||y>H+R;
-  if(w.off){const px=Math.max(m,Math.min(W-m,x)),py=Math.max(m,Math.min(H-m,y)),an=Math.atan2(y-py,x-px);w.sx=px;w.sy=py;w.sr=9;sphere(px,py,9,dest,t,hot);cx.strokeStyle='rgba(185,166,255,.9)';cx.lineWidth=2;cx.beginPath();cx.moveTo(px+Math.cos(an-.5)*15,py+Math.sin(an-.5)*15);cx.lineTo(px+Math.cos(an)*21,py+Math.sin(an)*21);cx.lineTo(px+Math.cos(an+.5)*15,py+Math.sin(an+.5)*15);cx.stroke()}
-  else{w.sx=x;w.sy=y;w.sr=R;sphere(x,y,R,dest,t,hot)}
+  if(w.off){const px=Math.max(m,Math.min(W-m,x)),py=Math.max(m,Math.min(H-m,y)),an=Math.atan2(y-py,x-px);w.sx=px;w.sy=py;w.sr=9;sphere(px,py,9,dest,t,hot,w.lane?'80,220,190':0);cx.strokeStyle='rgba(185,166,255,.9)';cx.lineWidth=2;cx.beginPath();cx.moveTo(px+Math.cos(an-.5)*15,py+Math.sin(an-.5)*15);cx.lineTo(px+Math.cos(an)*21,py+Math.sin(an)*21);cx.lineTo(px+Math.cos(an+.5)*15,py+Math.sin(an+.5)*15);cx.stroke()}
+  else{w.sx=x;w.sy=y;w.sr=R;sphere(x,y,R,dest,t,hot,w.lane?'80,220,190':0)}
   if(hot&&jumpT<0){const x=w.sx,y=w.sy,RR=w.sr*1.5+6,c=Math.max(6,w.sr*.5);cx.strokeStyle='#b9a6ff';cx.lineWidth=1.5;cx.beginPath();for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){cx.moveTo(x+a*RR,y+b*(RR-c));cx.lineTo(x+a*RR,y+b*RR);cx.lineTo(x+a*(RR-c),y+b*RR)}cx.stroke();
-   const lb='Wormhole → '+getSys(w.to).name+(charted(w.to)?'':' (uncharted)');cx.font='600 14px Sora,Inter,sans-serif';const tw=cx.measureText(lb).width,tx=x>W*.6?x-RR-8-tw:x+RR+8;cx.lineWidth=4;cx.strokeStyle='#06050c';cx.strokeText(lb,tx,y+5);cx.fillStyle='#e4dcff';cx.fillText(lb,tx,y+5)}}}
+   const lb=(w.lane?'Drift lane → ':'Wormhole → ')+getSys(w.to).name+(charted(w.to)?'':' (uncharted)')+(isLocked(w.to)?'':' · scan required');cx.font='600 14px Sora,Inter,sans-serif';const tw=cx.measureText(lb).width,tx=x>W*.6?x-RR-8-tw:x+RR+8;cx.lineWidth=4;cx.strokeStyle='#06050c';cx.strokeText(lb,tx,y+5);cx.fillStyle='#e4dcff';cx.fillText(lb,tx,y+5)}}}
 function hitWH(x,y){if(jumpT>=0)return null;for(const w of WHS[sysName]||[])if(w.sx!==undefined&&Math.hypot(x-w.sx,y-w.sy)<w.sr*1.4+10)return w;return null}
 function whSound(){if(!AC)return;const t=AC.currentTime,d=out(0,2.6),ws=shaper(d);const f=noise(t,1.5,.35,'bandpass',3500,d,2);f.frequency.exponentialRampToValueAtTime(110,t+1.4);tone('sine',700,t,1.4,.2,d,45);tone('triangle',1050,t+.1,1.2,.07,d,70);tone('sawtooth',55,t,1.3,.05,ws,110);tone('sine',60,t+1.2,1.2,.6,d,24)}
-function jump(w,back){if(jumpT>=0||w.to===sysName)return;jumpTo=w.to;jumpW=w;jumpBack=!!back;loadSys(jumpTo);track=null;cam.spin=false;arrT=null;whHover=null;if(sndOn&&!AC)soundOn();whSound();logMsg('Entering wormhole to '+getSys(jumpTo).name,'');
+function jump(w,back){if(jumpT>=0||w.to===sysName)return;if(!back&&!w.free&&w.to!=='home'&&!SCANNED.has(w.to)){openScanner(w.to,()=>jump(w,back));return}jumpTo=w.to;jumpW=w;jumpBack=!!back;loadSys(jumpTo);track=null;cam.spin=false;arrT=null;whHover=null;if(sndOn&&!AC)soundOn();whSound();logMsg('Entering wormhole to '+getSys(jumpTo).name,'');
  if(reduce){if(DATA[jumpTo]){swapSys(jumpTo,jumpBack);return}toast('Locking onto the '+getSys(jumpTo).name+'…');loadSys(jumpTo).then(()=>{if(DATA[jumpTo])swapSys(jumpTo,jumpBack);else toast('Wormhole collapsed: '+getSys(jumpTo).name+' out of range')});return}
  jumpT=0;jumpPh=0;toast(charted(jumpTo)?'Entering wormhole…':'Entering uncharted space…')}
-function jumpKey(key,p,back){jump({to:key,virt:true,p,a:-1.6},back)}
+function jumpKey(key,p,back,free){jump({to:key,virt:true,p,a:-1.6,free},back)}
 function tickJump(dt){if(jumpT<0)return;jumpT+=dt;
  if(jumpPh===0){const[wx,wy]=whPos(jumpW),[sx,sy]=S(wx,wy),k=Math.min(1,dt*4);jumpW.sx=sx;jumpW.sy=sy;cam.px+=(W/2-sx)*k;cam.py+=(H/2-sy)*k;cam.zoom=Math.min(4,cam.zoom*Math.exp(dt*1.2));applyCam();
   if(jumpT>1.3){if(!DATA[jumpTo]&&(FAIL[jumpTo]||jumpT>12)){jumpT=-1;cam.px=cam.py=0;cam.zoom=1;applyCam();toast('Wormhole collapsed: '+getSys(jumpTo).name+' out of range');return}
@@ -653,40 +678,117 @@ const headH=document.querySelector('.head h1'),headP=document.querySelector('.he
 function sysLbl(){return getSys(sysName).name+' · full survey'}
 function buildWHB(){const items=[],last=NAV[NAV.length-1];if(last)items.push({lb:'← Back',al:'Back to the '+getSys(last).name,fn:()=>jumpKey(last,null,true),pre:last});
  if(sysName.startsWith('acct:'))items.push({lb:'⌂ Home',al:'Wormhole home to the Ramnet Lab system',fn:()=>jumpKey('home'),pre:'home'});
- else for(const w of WHS[sysName]||[])if(w.to!==last)items.push({lb:'→ '+getSys(w.to).short,al:'Wormhole to the '+getSys(w.to).name,fn:()=>jump(w),pre:w.to});
+ else for(const w of WHS[sysName]||[])if(w.to!==last&&!w.lane)items.push({lb:'→ '+getSys(w.to).short,al:'Wormhole to the '+getSys(w.to).name,fn:()=>jump(w),pre:w.to});
  whsEl.innerHTML=items.map(()=>'<button type="button"></button>').join('');whsEl.querySelectorAll('button').forEach((b,i)=>{const it=items[i];b.textContent=it.lb;b.setAttribute('aria-label',it.al);b.addEventListener('click',e=>{e.stopPropagation();it.fn()});b.addEventListener('pointerenter',()=>prefetch(it.pre))})}
 function sysText(){const s=sysName;
- if(s.startsWith('acct:')){const l=s.slice(5),a=acct(l)||{},n=(WHS[s]||[]).length;headH.textContent='@'+l;
-  headP.textContent=(a.name?a.name+'. ':'')+(a.bio?a.bio+' ':'')+(a.mode==='own'?'They star nothing, so these are the '+P.length+' most-starred repos they own':'The '+P.length+' most-starred repos @'+l+' has starred')+', orbiting their star; moons are branches'+(P.some(p=>p.by>1)?'; gold halos mark repos others in the graph starred too':'')+'. '+(n?(n===1?'A wormhole leads to the one account they follow.':'Wormholes lead to '+n+' accounts they follow.'):'They follow no one, so the only way out is back.')+(a.live?' Uncharted space: loaded live from GitHub.':'');
+ if(s.startsWith('acct:')){const l=s.slice(5),a=acct(l)||{},n=(WHS[s]||[]).filter(w=>!w.lane).length,dl=(WHS[s]||[]).length-n;headH.textContent='@'+l;
+  headP.textContent=(a.name?a.name+'. ':'')+(a.bio?a.bio+' ':'')+(a.mode==='own'?'They star nothing, so these are the '+P.length+' most-starred repos they own':'The '+P.length+' most-starred repos @'+l+' has starred')+', orbiting their star; moons are branches'+(P.some(p=>p.by>1)?'; gold halos mark repos others in the graph starred too':'')+'. '+(n?(n===1?'A wormhole leads to the one account they follow.':'Wormholes lead to '+n+' accounts they follow.'):'They follow no one.')+(dl?' '+(dl===1?'A teal drift lane leads':dl+' teal drift lanes lead')+' somewhere random.':'')+(a.live?' Uncharted space: loaded live from GitHub.':'');
   cicP.textContent='Pick a station to bring one of @'+l+'’s repos up on the map.'}
  else{headH.textContent=s==='home'?'Ramnet Lab':SYS[s].name;
   headP.textContent=s==='stars'?'The '+P.length+' repos Ramnet Lab starred most recently on GitHub, orbiting a young star. Bigger planets have more stargazers; ringed ones have over 50k; moons are branches. Tap a planet to read about it, or take a wormhole home or on to the people Ramnet Lab follows.':s==='follows'?'The '+P.length+' developers and organizations Ramnet Lab follows on GitHub, orbiting a blue giant. Bigger planets have more followers; ringed ones are organizations. Tap a planet, then enter its system to follow the graph outward.':HP0;
   cicP.textContent=s==='stars'?'Pick a station to bring a starred repo up on the galaxy map.':s==='follows'?'Pick a station to bring a followed account up on the galaxy map.':CP0}
- if(!gmode)mlbl.textContent=sysLbl();else galLbl();buildWHB()}
+ mlbl.textContent=sysLbl();buildWHB();if(gSel)showCard(gSel)}
 function swapSys(to,back){if(back)NAV.pop();else if(sysName!==to)NAV.push(sysName);if(to==='home')NAV.length=0;if(NAV.length>40)NAV.shift();VISITED.add(to.startsWith('acct:')?to.slice(5):ROOTL);
  sysName=to;P.length=0;P.push(...DATA[to]);sel=P.length?0:-1;hover=-1;mapFocus=-1;track=null;cam.px=cam.py=0;cam.zoom=1;applyCam();buildStations();sysText();render();toast('Arrived: '+getSys(to).name);logMsg('Wormhole transit complete','')}
 function pathHud(){if(!NAV.length&&sysName==='home')return'';const k=[...NAV,sysName],s=k.slice(-4).map(x=>getSys(x).short).join(' › ');return'<span>Path <b>'+esc((k.length>4?'… › ':'')+s)+'</b></span>'}
-let gmode=false,GN=[],GE=[],gHover=null;const galB=document.getElementById('galaxy');
-function galLbl(){mlbl.textContent=GN.length?'Galaxy chart · '+GN.length+' systems charted · click one to jump':'Galaxy chart · charting…'}
-function layoutGalaxy(){const A=GRAPH.accounts,ids=Object.keys(A),ix={};GN=ids.map((l,i)=>{ix[l]=i;const a=A[l],s=hashN(l)%628/100,d=.15+(a.depth||0)*.4;return{l,a,x:Math.cos(s)*d,y:Math.sin(s)*d,vx:0,vy:0,r:2.2+Math.log10((a.fw||0)+1)*1.2}});
- GE=[];for(const n of GN)for(const t of n.a.follows||[])if(ix[t]!==undefined&&t!==n.l)GE.push([ix[n.l],ix[t]]);
+let LANES=null,GL=[],GN=[],GE=[],gHover=null,gSel=null,galOn=false,GW=1,GHt=1,gdpr=1,gDrag=null;const gc={x:0,y:0,z:1},galC=document.getElementById('gal'),gx=galC.getContext('2d'),galLb=document.getElementById('gallbl'),galCard=document.getElementById('galcard'),galSel=document.getElementById('galsel');
+const GST=Array.from({length:260},()=>({x:Math.random(),y:Math.random(),b:.15+Math.random()*.5,z:Math.random()<.1?1.6:1}));
+new ResizeObserver(()=>{const b=galC.getBoundingClientRect();gdpr=Math.min(devicePixelRatio||1,2);GW=b.width;GHt=b.height;galC.width=GW*gdpr|0;galC.height=GHt*gdpr|0}).observe(galC);
+new IntersectionObserver(es=>{galOn=es[0].isIntersecting}).observe(galC);
+const curId=()=>sysName.startsWith('acct:')?sysName.slice(5):sysName==='home'?ROOTL:sysName;
+const nodeName=n=>n.sp?getSys(n.k).name:n.id===ROOTL?'Ramnet Lab':'@'+n.l;
+const isLocked=k=>k==='home'||SCANNED.has(k);
+function galLbl(){const m=GN.filter(n=>n.k!=='home'&&SCANNED.has(n.k)).length;galLb.textContent=GN.length?GN.length+' systems charted · '+m+' signatures locked · drag to pan, scroll to zoom, click a system':'Charting the galaxy…'}
+function layoutGalaxy(){const A=GRAPH.accounts,ids=Object.keys(A),ix={};
+ GN=ids.map((l,i)=>{ix[l]=i;const a=A[l],s=hashN(l)%628/100,d=.15+(a.depth||0)*.4;return{id:l,k:keyOf(l),l,a,x:Math.cos(s)*d,y:Math.sin(s)*d,vx:0,vy:0,r:2.2+Math.log10((a.fw||0)+1)*1.2,ph:hashN(l)%100/16}});
+ for(const[id,nm]of[['stars','Starred'],['follows','Following']]){ix[id]=GN.length;GN.push({id,k:id,l:id,sp:nm,a:{depth:0,follows:[],top:[]},x:id==='stars'?-.12:.12,y:.1,vx:0,vy:0,r:3,ph:1.3})}
+ GE=[];for(const n of GN)for(const t of n.a.follows||[])if(ix[t]!==undefined&&t!==n.id)GE.push([ix[n.id],ix[t]]);GE.push([ix[ROOTL],ix.stars],[ix.stars,ix.follows]);
  for(let it=0;it<400;it++){for(let i=0;i<GN.length;i++)for(let j=i+1;j<GN.length;j++){const a=GN[i],b=GN[j],dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+1e-4,f=.0016/d2;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f}
-  for(const[i,j]of GE){const a=GN[i],b=GN[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1e-3,f=(d-(a.l===ROOTL?.45:.3))*.03;a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f}
-  for(const n of GN){if(n.l===ROOTL){n.x=n.y=n.vx=n.vy=0;continue}n.vx*=.82;n.vy*=.82;n.x+=n.vx;n.y+=n.vy}}
- const R=Math.max(...GN.map(n=>Math.hypot(n.x,n.y)))||1;for(const n of GN){n.x/=R;n.y/=R}if(gmode)galLbl()}
-function drawGalaxy(){const t=performance.now()/1000;mx.setTransform(mdpr,0,0,mdpr,0,0);mx.fillStyle='#03060b';mx.fillRect(0,0,MW,MH);
- if(!GN.length){mx.fillStyle='#ff9a3c';mx.font='500 14px Inter,sans-serif';mx.fillText('Charting the galaxy…',20,34);return}
- const Z=Math.min(MW,MH)/2*.84,G=n=>[MW/2+n.x*Z,MH/2+n.y*Z],cur=sysName.startsWith('acct:')?sysName.slice(5):ROOTL,am='255,154,60';
- mx.lineWidth=1;for(const[i,j]of GE){const a=GN[i],b=GN[j],[x1,y1]=G(a),[x2,y2]=G(b),hot=a.l===cur||a===gHover;mx.strokeStyle=hot?'rgba(185,166,255,.8)':'rgba('+am+',.14)';mx.beginPath();mx.moveTo(x1,y1);mx.lineTo(x2,y2);mx.stroke()}
- mx.font='500 12px Inter,sans-serif';for(const n of GN){const[x,y]=G(n),C=getSys(keyOf(n.l)).sun,vis=VISITED.has(n.l),R=n.r*2.4;n.sx=x;n.sy=y;
-  const g=mx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,'rgba('+C[4]+','+(vis?1:.6)+')');g.addColorStop(1,'rgba('+C[4]+',0)');mx.fillStyle=g;mx.beginPath();mx.arc(x,y,R,0,7);mx.fill();
-  mx.fillStyle=(n.a.top||[]).length?'#fff':'rgba(255,255,255,.35)';mx.beginPath();mx.arc(x,y,Math.max(1.5,n.r*.55),0,7);mx.fill();
-  if(n.l===cur){const RR=R+5+Math.sin(t*4)*1.5,c=6;mx.strokeStyle='#ffe2c4';mx.lineWidth=1.5;mx.beginPath();for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){mx.moveTo(x+sx*RR,y+sy*(RR-c));mx.lineTo(x+sx*RR,y+sy*RR);mx.lineTo(x+sx*(RR-c),y+sy*RR)}mx.stroke();mx.lineWidth=1}
-  if(n.l===ROOTL||((n.a.depth||0)===1&&(n.a.follows||[]).length>1)||n===gHover||n.l===cur){const lb=n.l===ROOTL?'Ramnet Lab':'@'+n.l;mx.lineWidth=3;mx.strokeStyle='#03060b';mx.strokeText(lb,x+R*.6+4,y+4);mx.fillStyle=n===gHover||n.l===cur?'#ffe2c4':'rgba('+am+',.85)';mx.fillText(lb,x+R*.6+4,y+4);mx.lineWidth=1}}}
-function galPick(e){const b=mc.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=16;for(const n of GN){const d=Math.hypot(n.sx-x,n.sy-y);if(d<bd){bd=d;best=n}}return best}
-mc.addEventListener('pointermove',e=>{if(!gmode)return;gHover=galPick(e);mc.style.cursor=gHover?'pointer':'default';if(gHover)prefetch(keyOf(gHover.l))});
-mc.addEventListener('pointerleave',()=>{gHover=null});
-galB.addEventListener('click',()=>{gmode=!gmode;galB.textContent=gmode?'System map':'Galaxy chart';galB.setAttribute('aria-pressed',gmode);mc.style.cursor='';if(gmode)galLbl();else mlbl.textContent=sysLbl()});
+  for(const[i,j]of GE){const a=GN[i],b=GN[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1e-3,f=(d-(a.id===ROOTL?.45:.3))*.03;a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f}
+  for(const n of GN){if(n.id===ROOTL){n.x=n.y=n.vx=n.vy=0;continue}n.vx*=.82;n.vy*=.82;n.x+=n.vx;n.y+=n.vy}}
+ const R=Math.max(...GN.map(n=>Math.hypot(n.x,n.y)))||1;for(const n of GN){n.x/=R;n.y/=R}
+ LANES=new Map();GL=[];const fol=new Set(GE.map(([i,j])=>GN[i].k+'|'+GN[j].k)),has=(a,b)=>(LANES.get(a)||new Set()).has(b)||fol.has(a+'|'+b)||fol.has(b+'|'+a),add=(a,b)=>{if(!LANES.has(a))LANES.set(a,new Set());LANES.get(a).add(b)};let lsd=hashN('lanes')||1;const lr=()=>(lsd=lsd*16807%2147483647)/2147483647;
+ GN.forEach((n,i)=>{let c=0,tries=0;while(c<2&&tries++<40){const j=Math.floor(lr()*GN.length),m=GN[j];if(m===n||has(n.k,m.k))continue;add(n.k,m.k);add(m.k,n.k);GL.push([i,j]);c++}});
+ for(const k of['home','stars','follows']){WHS[k]=WHS[k].filter(w=>!w.lane);const fk=WHS[k].map(w=>w.to),ln=lanesFor(k).filter(t=>t!==k&&!fk.includes(t));ln.forEach((to,i)=>{const a0=1.6+(i-(ln.length-1)/2)*.35;WHS[k].push({to,a0,a:a0,lane:true})})}
+ const opts=[...GN].sort((a,b)=>(a.sp?0:a.id===ROOTL?-1:1)-(b.sp?0:b.id===ROOTL?-1:1)||nodeName(a).localeCompare(nodeName(b)));
+ galSel.innerHTML='<option value="">Find a system…</option>'+opts.map(()=>'<option></option>').join('');galSel.querySelectorAll('option').forEach((o,i)=>{if(!i)return;const n=opts[i-1];o.value=n.id;o.textContent=nodeName(n)});galLbl()}
+galSel.addEventListener('change',()=>{const n=GN.find(q=>q.id===galSel.value);if(n){gc.x=n.x;gc.y=n.y;gc.z=Math.max(gc.z,2.4);showCard(n)}});
+function drawGal(){if(!galOn||GW<2)return;const t=performance.now()/1000,c=gx;c.setTransform(gdpr,0,0,gdpr,0,0);c.fillStyle='#02040a';c.fillRect(0,0,GW,GHt);
+ for(const s of GST){c.fillStyle='rgba(220,225,255,'+s.b+')';c.fillRect((((s.x-gc.x*.08)%1)+1)%1*GW,(((s.y-gc.y*.08)%1)+1)%1*GHt,s.z,s.z)}
+ if(!GN.length){c.fillStyle='#ff9a3c';c.font='500 15px Inter,sans-serif';c.fillText('Charting the galaxy…',20,36);return}
+ const Z=Math.min(GW,GHt)/2*.86*gc.z,G=n=>[GW/2+(n.x-gc.x)*Z,GHt/2+(n.y-gc.y)*Z],cur=curId(),am='255,154,60',zs=Math.sqrt(gc.z);
+ c.lineWidth=1;c.setLineDash([1,6]);for(const[i,j]of GL){const a=GN[i],b=GN[j],[x1,y1]=G(a),[x2,y2]=G(b),hot=a.id===cur||b.id===cur||a===gSel||b===gSel;c.strokeStyle=hot?'rgba(90,230,200,.75)':'rgba(90,230,200,.16)';c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()}c.setLineDash([]);for(let e=0;e<GE.length;e++){const[i,j]=GE[e],a=GN[i],b=GN[j],[x1,y1]=G(a),[x2,y2]=G(b),hot=a.id===cur||b.id===cur||a===gHover||a===gSel||b===gSel;c.strokeStyle=hot?'rgba(185,166,255,.7)':'rgba('+am+',.13)';c.setLineDash(hot?[]:[3,5]);c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+  if(hot&&!reduce){const u=(t*.25+e*.137)%1;c.fillStyle='rgba(225,215,255,.95)';c.beginPath();c.arc(x1+(x2-x1)*u,y1+(y2-y1)*u,1.7,0,7);c.fill()}}c.setLineDash([]);
+ c.font='500 12px Inter,sans-serif';
+ for(const n of GN){const[x,y]=G(n);n.sx=x;n.sy=y;if(x<-120||y<-120||x>GW+120||y>GHt+120)continue;const C=getSys(n.k).sun,R=n.r*1.3*zs,vis=VISITED.has(n.id),lk=isLocked(n.k);n.sr=R;
+  const g=c.createRadialGradient(x,y,0,x,y,R*3.2);g.addColorStop(0,'rgba('+C[4]+','+(vis?.95:lk?.7:.42)+')');g.addColorStop(1,'rgba('+C[4]+',0)');c.fillStyle=g;c.beginPath();c.arc(x,y,R*3.2,0,7);c.fill();
+  c.fillStyle=n.id===ROOTL?'#000':'#fff';c.beginPath();c.arc(x,y,Math.max(1.6,R*.7),0,7);c.fill();if(n.id===ROOTL){c.strokeStyle='rgba(255,205,150,.95)';c.lineWidth=1.3;c.beginPath();c.arc(x,y,Math.max(2,R*.75),0,7);c.stroke();c.lineWidth=1}
+  const tops=n.sp?(n.id==='stars'?(DATA.stars||[]).map(p=>({n:p.n,lang:p.t[0]})):[]):(n.a.top||[]).map(f=>GRAPH.repos[f]).filter(Boolean),focus=n===gSel||n===gHover||n.id===cur;
+  for(let k=0;k<tops.length;k++){const orr=R*1.7+k*R*.5,an=(reduce?0:t)*(.5/(1+k*.25))+k*2.4+n.ph,px=x+Math.cos(an)*orr,py=y+Math.sin(an)*orr*.55;
+   if(gc.z>1.6||focus){c.strokeStyle='rgba(255,255,255,'+(focus?.09:.04)+')';c.beginPath();c.ellipse(x,y,orr,orr*.55,0,0,7);c.stroke()}
+   c.fillStyle=LANGC[tops[k].lang]||'#c9c3dd';c.beginPath();c.arc(px,py,Math.max(1,R*.17),0,7);c.fill();
+   if(gc.z>2.6&&focus){c.fillStyle='rgba(230,225,245,.8)';c.fillText(tops[k].n,px+5,py-3)}}
+  if(n.id===cur||n===gSel){const RR=R*1.9+6+(n.id===cur&&!reduce?Math.sin(t*4)*1.5:0),cc=7;c.strokeStyle=n.id===cur?'#ffe2c4':'#b9a6ff';c.lineWidth=1.5;c.beginPath();for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){c.moveTo(x+sx*RR,y+sy*(RR-cc));c.lineTo(x+sx*RR,y+sy*RR);c.lineTo(x+sx*(RR-cc),y+sy*RR)}c.stroke();c.lineWidth=1}
+  if(n.id===ROOTL||n.sp||gc.z>1.8||((n.a.depth||0)===1&&(n.a.follows||[]).length>1)||focus){const lb=nodeName(n),lx=x+R*1.2+6;c.lineWidth=3;c.strokeStyle='#02040a';c.strokeText(lb,lx,y+4);c.fillStyle=focus?'#ffe2c4':'rgba('+am+',.88)';c.fillText(lb,lx,y+4);
+   if(gc.z>1.4&&n.k!=='home'){const fq=lk?fmtF(sig(n.k).c):'signature unknown';c.strokeText(fq,lx,y+18);c.fillStyle=lk?'rgba(185,166,255,.9)':'rgba(160,155,180,.55)';c.fillText(fq,lx,y+18)}c.lineWidth=1}}}
+function galPick(x,y){let best=null,bd=18;for(const n of GN){if(n.sx===undefined)continue;const d=Math.hypot(n.sx-x,n.sy-y)-(n.sr||0);if(d<bd){bd=d;best=n}}return best}
+function showCard(n){gSel=n||null;if(!n){galCard.hidden=true;return}galCard.hidden=false;const k=n.k,here=k===sysName,a=n.a,lk=isLocked(k);
+ galCard.innerHTML='<h3></h3><p class="ow"></p><p class="ds"></p><p class="fq"></p><ul></ul><button class="jbtn" type="button"></button>';
+ galCard.querySelector('h3').textContent=nodeName(n);
+ galCard.querySelector('.ow').textContent=n.sp?'':(a.name?a.name+' · ':'')+(a.org?'Organization':'Developer')+(a.fw?' · '+fmtK(a.fw)+' followers':'');
+ galCard.querySelector('.ds').textContent=n.sp?(n.id==='stars'?'Repos Ramnet Lab starred most recently.':'The accounts Ramnet Lab follows.'):n.id===ROOTL?'Home: Ramnet Lab’s own projects around the black hole.':trimD(String(a.bio||''));
+ galCard.querySelector('.fq').textContent=k==='home'?'Home signature, always locked':lk?'Signature '+fmtF(sig(k).c)+' · locked':'Signature unknown · wormholes in space need a scan';
+ const tops=n.sp||n.id===ROOTL?[]:(a.top||[]).map(f=>GRAPH.repos[f]).filter(Boolean).slice(0,4);galCard.querySelector('ul').innerHTML=tops.map(()=>'<li></li>').join('');galCard.querySelectorAll('li').forEach((li,i)=>li.textContent=tops[i].n+' · ★ '+fmtK(tops[i].sg));
+ const b=galCard.querySelector('.jbtn');b.textContent=here?'You are here':'Jump →';b.disabled=here;b.addEventListener('click',()=>{document.querySelector('.sim').scrollIntoView({behavior:reduce?'auto':'smooth'});jumpKey(k,null,false,true)})}
+galC.addEventListener('pointerdown',e=>{const b=galC.getBoundingClientRect();gDrag={x:e.clientX,y:e.clientY,gx:gc.x,gy:gc.y,m:0};galC.setPointerCapture(e.pointerId)});
+galC.addEventListener('pointermove',e=>{const b=galC.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,Z=Math.min(GW,GHt)/2*.86*gc.z;
+ if(gDrag){gDrag.m=Math.max(gDrag.m,Math.hypot(e.clientX-gDrag.x,e.clientY-gDrag.y));if(gDrag.m>4){gc.x=gDrag.gx-(e.clientX-gDrag.x)/Z;gc.y=gDrag.gy-(e.clientY-gDrag.y)/Z;galC.style.cursor='grabbing';return}}
+ gHover=galPick(x,y);galC.style.cursor=gHover?'pointer':'grab';if(gHover)prefetch(gHover.k)});
+galC.addEventListener('pointerup',e=>{const b=galC.getBoundingClientRect();if(gDrag&&gDrag.m<=4)showCard(galPick(e.clientX-b.left,e.clientY-b.top));gDrag=null;galC.style.cursor='grab'});
+galC.addEventListener('pointerleave',()=>{gHover=null});
+function gZoom(f,cx2,cy2){const Z=Math.min(GW,GHt)/2*.86*gc.z,ax=cx2===undefined?GW/2:cx2,ay=cy2===undefined?GHt/2:cy2,wx=gc.x+(ax-GW/2)/Z,wy=gc.y+(ay-GHt/2)/Z;gc.z=Math.min(7,Math.max(.6,gc.z*f));const Z2=Math.min(GW,GHt)/2*.86*gc.z;gc.x=wx-(ax-GW/2)/Z2;gc.y=wy-(ay-GHt/2)/Z2}
+galC.addEventListener('wheel',e=>{e.preventDefault();const b=galC.getBoundingClientRect();gZoom(Math.exp(-e.deltaY*.0015),e.clientX-b.left,e.clientY-b.top)},{passive:false});
+document.getElementById('gzin').addEventListener('click',()=>gZoom(1.4));document.getElementById('gzout').addEventListener('click',()=>gZoom(1/1.4));
+document.getElementById('gfit').addEventListener('click',()=>{gc.x=gc.y=0;gc.z=1});
+document.getElementById('ghere').addEventListener('click',()=>{const n=GN.find(q=>q.id===curId());if(n){gc.x=n.x;gc.y=n.y;gc.z=Math.max(gc.z,2.2);showCard(n)}});
+const SCANNED=new Set((()=>{try{return JSON.parse(localStorage.getItem('rl:scanned'))||[]}catch(e){return[]}})());
+function sig(k){let sd=hashN('sig:'+k)||1;const r=()=>(sd=sd*16807%2147483647)/2147483647;const d1=16+r()*44,d2=16+r()*44,c=60+r()*(1000-120-d1-d2);return{c,d:[0,d1,d1+d2],a:[1,.55+r()*.4,.55+r()*.4]}}
+const fmtF=v=>(1420+v*.85).toFixed(1)+' MHz';
+const scEl=document.getElementById('scanner'),spC=document.getElementById('spec'),spX=spC.getContext('2d'),refC=document.getElementById('sigref'),rfX=refC.getContext('2d'),tuneEl=document.getElementById('tune'),fqEl=document.getElementById('freq'),lockEl=document.querySelector('#scanner .lockm i'),scT=document.getElementById('scanT'),scSub=document.querySelector('#scanner .scan-sub');
+let SC=null,scPrev=null,scA=null;
+function openScanner(key,onLock){if(SC)return;const S0=sig(key);let sd=(hashN('dec:'+key)+(Date.now()%9973))||1;const r=()=>(sd=sd*16807%2147483647)/2147483647,decoys=[];
+ for(let i=0;i<5;i++){let pos,tries=0;do{pos=30+r()*880}while(Math.abs(pos-S0.c)<150&&++tries<30);if(Math.abs(pos-S0.c)<150)continue;let d1,d2;do{d1=16+r()*44;d2=16+r()*44}while(Math.abs(d1-S0.d[1])<9&&Math.abs(d2-(S0.d[2]-S0.d[1]))<9);decoys.push({c:pos,d:[0,d1,d1+d2],a:[.55+r()*.45,.5+r()*.5,.5+r()*.5],ph:r()*6})}
+ const bins=Array.from({length:500},()=>r());
+ SC={key,S:S0,decoys,bins,t:Math.max(0,Math.min(1000-S0.d[2],(S0.c+500)%(1000-S0.d[2]))),lock:0,onLock,done:false,last:performance.now()};
+ tuneEl.max=String(Math.floor(1000-S0.d[2]));tuneEl.value=String(SC.t);scT.textContent='Spectrum scan · '+getSys(key).name;
+ scSub.textContent='Find this system’s signature: slide the tuner until its three markers sit on the matching emission lines, then hold steady until the lock fills.';
+ fqEl.textContent=fmtF(SC.t);lockEl.style.width='0%';scEl.hidden=false;scPrev=document.activeElement;
+ const b=spC.getBoundingClientRect(),dp=Math.min(devicePixelRatio||1,2);spC.width=b.width*dp|0;spC.height=b.height*dp|0;const rb=refC.getBoundingClientRect();refC.width=rb.width*dp|0;refC.height=rb.height*dp|0;SC.dp=dp;
+ drawRef();tuneEl.focus();scanAudio(true);requestAnimationFrame(scanFrame)}
+function closeScanner(){if(!SC)return;SC=null;scEl.hidden=true;scanAudio(false);if(scPrev&&scPrev.focus)scPrev.focus()}
+function drawRef(){const w=refC.width,h=refC.height,c=rfX,S0=SC.S;c.setTransform(1,0,0,1,0,0);c.fillStyle='#05040c';c.fillRect(0,0,w,h);const sp=S0.d[2],sc=Math.min(spC.width/1000,w*.8/sp),x0=(w-sp*sc)/2;
+ c.strokeStyle='rgba(185,166,255,.25)';c.beginPath();c.moveTo(0,h-6);c.lineTo(w,h-6);c.stroke();for(let k=0;k<3;k++){const x=x0+S0.d[k]*sc,hh=(h-12)*S0.a[k];c.strokeStyle='#cbbcff';c.lineWidth=2*SC.dp;c.beginPath();c.moveTo(x,h-6);c.lineTo(x,h-6-hh);c.stroke()}}
+function specAt(f,t){const S0=SC.S,dr=reduce?0:Math.sin(t*.35)*3;let v=0;const add=(c,d,a)=>{for(let k=0;k<3;k++){const u=f-(c+d[k]);v+=a[k]*Math.exp(-u*u/18)}};add(S0.c+dr,S0.d,S0.a);for(const q of SC.decoys)add(q.c+(reduce?0:Math.sin(t*.3+q.ph)*3),q.d,q.a);return v}
+function scanFrame(now){if(!SC)return;const dt=Math.min(.05,(now-SC.last)/1000),t=now/1000;SC.last=now;const c=spX,w=spC.width,h=spC.height,dp=SC.dp,S0=SC.S,X=f=>f/1000*w,base=h-14*dp;
+ c.setTransform(1,0,0,1,0,0);c.fillStyle='#03030a';c.fillRect(0,0,w,h);c.strokeStyle='rgba(185,166,255,.08)';c.lineWidth=1;for(let f=0;f<=1000;f+=50){c.beginPath();c.moveTo(X(f),0);c.lineTo(X(f),base);c.stroke()}
+ c.beginPath();c.moveTo(0,base);for(let i=0;i<500;i++){const f=i*2,nz=.05+.07*SC.bins[i]*(reduce?1:.6+.4*Math.sin(t*9+i*1.7)),v=specAt(f,t)+nz;c.lineTo(X(f),base-v*(base-10*dp)*.82)}c.lineTo(w,base);c.closePath();
+ const g=c.createLinearGradient(0,0,0,base);g.addColorStop(0,'rgba(127,224,176,.75)');g.addColorStop(1,'rgba(127,224,176,.08)');c.fillStyle=g;c.fill();c.strokeStyle='rgba(170,255,210,.9)';c.lineWidth=1.2*dp;c.stroke();
+ const err=Math.abs(SC.t-(S0.c+(reduce?0:Math.sin(t*.35)*3))),st=Math.exp(-err*err/40);
+ if(!SC.done){SC.lock=err<3.5?Math.min(1,SC.lock+dt/1.3):Math.max(0,SC.lock-dt*.6)}
+ const mc2=st>.6?'127,224,176':'185,166,255';for(let k=0;k<3;k++){const x=X(SC.t+S0.d[k]);c.strokeStyle='rgba('+mc2+','+(.55+st*.45)+')';c.lineWidth=2*dp;c.setLineDash([5*dp,4*dp]);c.beginPath();c.moveTo(x,0);c.lineTo(x,base);c.stroke();c.setLineDash([]);c.fillStyle='rgba('+mc2+',1)';c.beginPath();c.moveTo(x-6*dp,0);c.lineTo(x+6*dp,0);c.lineTo(x,9*dp);c.fill()}
+ c.fillStyle='rgba(185,166,255,.6)';c.font=(11*dp)+'px Inter,sans-serif';for(let f=0;f<=1000;f+=200)c.fillText(fmtF(f).replace(' MHz',''),X(f)+3*dp,h-3*dp);
+ lockEl.style.width=(SC.lock*100).toFixed(0)+'%';if(!SC.done)fqEl.textContent=fmtF(SC.t)+' · signal '+Math.round(st*100)+'%';scanAudio(true,st);
+ if(SC.lock>=1&&!SC.done){SC.done=true;SCANNED.add(SC.key);try{localStorage.setItem('rl:scanned',JSON.stringify([...SCANNED]))}catch(e){}fqEl.textContent='Locked · '+fmtF(S0.c);logMsg('Signature locked: '+getSys(SC.key).name+' at '+fmtF(S0.c),'');scanPing();galLbl();if(gSel)showCard(gSel);const go=SC.onLock;setTimeout(()=>{closeScanner();go()},700)}
+ requestAnimationFrame(scanFrame)}
+function scanAudio(on,st){if(!AC||!sndOn){return}if(on&&!scA){const n=AC.createBufferSource();n.buffer=NB;n.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=.8;const ng=AC.createGain();ng.gain.value=0;n.connect(bp);bp.connect(ng);ng.connect(master);const o=AC.createOscillator(),og=AC.createGain();o.type='sine';og.gain.value=0;o.connect(og);og.connect(master);n.start();o.start();scA={n,ng,o,og}}
+ if(on&&scA&&st!==undefined){const T=AC.currentTime;scA.ng.gain.setTargetAtTime(.05*(1-st)+.006,T,.05);scA.og.gain.setTargetAtTime(.06*st,T,.05);scA.o.frequency.setTargetAtTime(330+SC.t*.45,T,.03)}
+ if(!on&&scA){const T=AC.currentTime,a=scA;a.ng.gain.setTargetAtTime(0,T,.05);a.og.gain.setTargetAtTime(0,T,.05);setTimeout(()=>{try{a.n.stop();a.o.stop()}catch(e){}},300);scA=null}}
+tuneEl.addEventListener('input',()=>{if(SC)SC.t=+tuneEl.value});
+let spDrag=null;spC.addEventListener('pointerdown',e=>{if(!SC)return;const b=spC.getBoundingClientRect();spDrag={off:SC.t-(e.clientX-b.left)/b.width*1000};spC.setPointerCapture(e.pointerId)});
+spC.addEventListener('pointermove',e=>{if(!SC||!spDrag)return;const b=spC.getBoundingClientRect();SC.t=Math.max(0,Math.min(+tuneEl.max,(e.clientX-b.left)/b.width*1000+spDrag.off));tuneEl.value=String(SC.t)});
+spC.addEventListener('pointerup',()=>{spDrag=null});
+document.getElementById('scanX').addEventListener('click',()=>{closeScanner();toast('Scan aborted')});
+addEventListener('keydown',e=>{if(SC&&e.key==='Escape'){closeScanner();toast('Scan aborted')}});
 fetch('graph.json').then(r=>r.ok?r.json():null).then(g=>{if(g&&g.accounts&&g.repos){GRAPH=g;layoutGalaxy()}}).catch(()=>{});
 buildWHB();
 const PAL=['#ff7ab6','#7fd0ff','#c3e66e','#ffb347','#b39dff','#5fe3c0','#ff8f6b'];
