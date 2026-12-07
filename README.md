@@ -20,4 +20,6 @@ The graph is a snapshot in `graph.json`, built by hand so visitors make no extra
 
     GH_TOKEN=$(gh auth token) python3 tools/crawl.py
 
+The galaxy also grows on its own: a launchd agent (`~/Library/LaunchAgents/io.github.ramnet-lab.galaxy.plist`) runs `tools/grow.sh` every two hours. Each run charts 200 more accounts, leaves 1,500 API calls an hour free for everything else, and commits and pushes `graph.json` if it changed. Log: `~/Library/Logs/ramnet-galaxy.log`. Stop it with `launchctl bootout gui/$(id -u)/io.github.ramnet-lab.galaxy`.
+
 Systems beyond the snapshot are "uncharted" and load live from the GitHub API when entered.

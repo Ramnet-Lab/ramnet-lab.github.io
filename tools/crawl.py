@@ -29,6 +29,8 @@ import numpy as np
 
 ROOT = 'Ramnet-Lab'
 MAX_ACCOUNTS = int(os.environ.get('MAX_ACCOUNTS', 1000))
+GROW = int(os.environ.get('GROW', 0))          # if set: chart this many more than graph.json holds
+RESERVE = int(os.environ.get('RESERVE', 40))   # API calls per hour left untouched for everything else
 BATCH = 40          # accounts charted per round before re-ranking candidates
 FOLLOW_PAGES = 5    # up to 500 follows read per account
 UNCHARTED = 4       # follows outside the galaxy kept per account, for live exploration
@@ -69,7 +71,7 @@ def get(path):
             with urllib.request.urlopen(req, timeout=30) as r:
                 left = int(r.headers.get('X-RateLimit-Remaining', 999))
                 body = json.load(r)
-                if left < 40:
+                if left < RESERVE:
                     wait = int(r.headers.get('X-RateLimit-Reset', time.time() + 60)) - time.time() + 5
                     print('  rate limit nearly spent, sleeping %d min' % (wait // 60 + 1), flush=True)
                     time.sleep(max(wait, 5))
@@ -248,6 +250,14 @@ def layout(ids, edges, comm, root):
 
 
 def main():
+    global MAX_ACCOUNTS
+    if GROW:
+        try:
+            with open(OUT) as f:
+                MAX_ACCOUNTS = len(json.load(f)['accounts']) + GROW
+        except (OSError, ValueError, KeyError):
+            MAX_ACCOUNTS = GROW
+        print('growing the galaxy to %d systems' % MAX_ACCOUNTS, flush=True)
     accounts, repos, low = crawl()
     ids = list(accounts)
     out = {}
