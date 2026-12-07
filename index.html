@@ -65,8 +65,9 @@ input[type=range]{accent-color:var(--hot);width:96px}
 .galhud select{max-width:12em}
 .galcard{position:absolute;left:12px;top:12px;z-index:1;width:min(320px,calc(100% - 24px));padding:14px 16px;background:rgba(8,8,16,.93);border:1px solid rgba(160,130,255,.5);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
 .galcard[hidden]{display:none}
-.sim::after,.galwrap::after{content:attr(data-zh);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:10px 18px;background:rgba(8,8,16,.88);border:1px solid rgba(255,154,60,.5);color:#ffe2c4;font:600 15px Sora,Inter,sans-serif;pointer-events:none;opacity:0;transition:opacity .25s}
-.sim.zh::after,.galwrap.zh::after{opacity:1}
+.sim::before,.galwrap::before{content:attr(data-zh);position:absolute;right:10px;bottom:10px;z-index:5;padding:3px 8px;background:rgba(8,8,16,.85);border:1px solid rgba(255,154,60,.45);color:#ffe2c4;font:600 12px Inter,sans-serif;pointer-events:none;opacity:0;transition:opacity .2s}
+.sim::before{right:auto;left:50%;transform:translateX(-50%)}
+.sim.zh::before,.galwrap.zh::before{opacity:1}
 .galcard h3{font-size:22px;color:#ffe2c4;overflow-wrap:anywhere}.galcard p{margin:.35em 0;color:var(--dim);font-size:14px}.galcard .cl{color:#ffcf9a;font-size:13px}.galcard .fq{color:#b9a6ff;font-variant-numeric:tabular-nums}.galcard ul{margin:6px 0;padding-left:18px;font-size:13px;color:var(--dim)}
 .galcard .jbtn:disabled{opacity:.55;cursor:default}
 #gallbl{z-index:1}
@@ -482,7 +483,7 @@ let sndOn=true;const sndB=document.getElementById('snd');function setSnd(v){sndO
 sndB.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-acBorn<800){setSnd(true);return}if(sndOn&&AC&&AC.state==='running'){soundOff();setSnd(false)}else if(soundOn())setSnd(true)});
 const EVS=['pointerdown','pointerup','click','keydown','touchend'];const wake=()=>{if(!sndOn)return;if(!AC)soundOn();if(AC&&AC.state!=='running')AC.resume().then(()=>{if(AC.state==='running')EVS.forEach(n=>removeEventListener(n,wake,true))}).catch(()=>{});else if(AC)EVS.forEach(n=>removeEventListener(n,wake,true))};EVS.forEach(n=>addEventListener(n,wake,true));
 const spd=document.getElementById('spd');spd.addEventListener('input',()=>{speed=+spd.value;document.getElementById('spdv').textContent=speed+'×';stats()});
-function zHint(el){if(!el)return;el.dataset.zh=(/Mac|iPhone|iPad/.test(navigator.platform)?'Hold ⌘':'Hold Ctrl')+' and scroll to zoom';el.classList.add('zh');clearTimeout(el._zh);el._zh=setTimeout(()=>el.classList.remove('zh'),1100)}
+function zHint(el){if(!el)return;el.dataset.zh=(/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl')+' + scroll to zoom';el.classList.add('zh');clearTimeout(el._zh);el._zh=setTimeout(()=>el.classList.remove('zh'),1100)}
 cv.addEventListener('wheel',e=>{if(!(e.metaKey||e.ctrlKey)){zHint(cv.closest('.sim'));return}e.preventDefault();cam.zoom=Math.min(3,Math.max(.45,cam.zoom*Math.exp(-e.deltaY*.0015)));applyCam();if(!run)draw()},{passive:false});
 document.getElementById('reset').addEventListener('click',()=>{track=null;cam.px=cam.py=cam.az=0;cam.zoom=1;cam.spin=false;applyCam();seed=7;resetWH();P.forEach(p=>spawn(p,true));render()});
 let track=null,score={blue:0,red:0},scanT=-1,LOW=false,pfN=0,pfS=0,hudT=0,shipT=0;const scanTags=new Map(),logl=document.getElementById('logl'),scoreEl=document.getElementById('score'),hudEl=document.getElementById('hudline');const t00=performance.now();
