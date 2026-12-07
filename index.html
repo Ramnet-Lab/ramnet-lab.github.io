@@ -65,6 +65,8 @@ input[type=range]{accent-color:var(--hot);width:96px}
 .galhud select{max-width:12em}
 .galcard{position:absolute;left:12px;top:12px;z-index:1;width:min(320px,calc(100% - 24px));padding:14px 16px;background:rgba(8,8,16,.93);border:1px solid rgba(160,130,255,.5);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
 .galcard[hidden]{display:none}
+.sim::after,.galwrap::after{content:attr(data-zh);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:10px 18px;background:rgba(8,8,16,.88);border:1px solid rgba(255,154,60,.5);color:#ffe2c4;font:600 15px Sora,Inter,sans-serif;pointer-events:none;opacity:0;transition:opacity .25s}
+.sim.zh::after,.galwrap.zh::after{opacity:1}
 .galcard h3{font-size:22px;color:#ffe2c4;overflow-wrap:anywhere}.galcard p{margin:.35em 0;color:var(--dim);font-size:14px}.galcard .cl{color:#ffcf9a;font-size:13px}.galcard .fq{color:#b9a6ff;font-variant-numeric:tabular-nums}.galcard ul{margin:6px 0;padding-left:18px;font-size:13px;color:var(--dim)}
 .galcard .jbtn:disabled{opacity:.55;cursor:default}
 #gallbl{z-index:1}
@@ -143,7 +145,7 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 <div class="scan" id="scanner" hidden role="dialog" aria-modal="true" aria-labelledby="scanT"><div class="scan-in"><h3 id="scanT">Spectrum scan</h3><p class="scan-sub"></p><div class="scan-ref"><canvas id="sigref" aria-hidden="true"></canvas><span>Target signature: three emission lines with this spacing</span></div><canvas id="spec" aria-label="Live spectrum with tuner markers"></canvas><input id="tune" type="range" min="0" max="1000" step="0.5" aria-label="Tuner frequency"><div class="scan-row"><span id="freq"></span><div class="lockm" aria-hidden="true"><i></i></div><button id="scanX" type="button">Abort</button></div></div></div>
 <section class="sim" aria-label="Black hole simulation of projects">
   <div class="stage"><canvas id="c" aria-label="Planets orbiting a black hole. Each planet is a project; select one to read about it."></canvas><div class="vig"></div><div class="toast" id="toast" role="status"></div></div>
-  <div class="head"><h1>Ramnet Lab</h1><p>Eight projects in orbit around one black hole. Tap a planet to read about it. Drag empty space to move the system, scroll to zoom, and double-click empty space to orbit the camera. Drag a planet or ship to throw it; double-click one to lock its orbit. Click a ship to track it; press S to scan.</p><div class="hudline" id="hudline"></div></div>
+  <div class="head"><h1>Ramnet Lab</h1><p>Eight projects in orbit around one black hole. Tap a planet to read about it. Drag empty space to move the system, hold ⌘ or Ctrl and scroll to zoom, and double-click empty space to orbit the camera. Drag a planet or ship to throw it; double-click one to lock its orbit. Click a ship to track it; press S to scan.</p><div class="hudline" id="hudline"></div></div>
   <div class="ctl"><button id="play" type="button">Pause</button><label class="speed" for="spd">Time <input id="spd" type="range" min="0.25" max="4" step="0.25" value="1"><span id="spdv">1×</span></label><button id="snd" type="button" aria-pressed="true">Sound on</button><button id="scan" type="button">Scan</button><span id="whs" style="display:contents"></span><button id="reset" type="button">Reset</button></div>
   <article class="panel" id="panel" aria-live="polite"></article>
   <aside class="log" aria-label="Combat log"><h3>Combat log</h3><div class="score" id="score"></div><ul id="logl"></ul></aside>
@@ -480,7 +482,8 @@ let sndOn=true;const sndB=document.getElementById('snd');function setSnd(v){sndO
 sndB.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-acBorn<800){setSnd(true);return}if(sndOn&&AC&&AC.state==='running'){soundOff();setSnd(false)}else if(soundOn())setSnd(true)});
 const EVS=['pointerdown','pointerup','click','keydown','touchend'];const wake=()=>{if(!sndOn)return;if(!AC)soundOn();if(AC&&AC.state!=='running')AC.resume().then(()=>{if(AC.state==='running')EVS.forEach(n=>removeEventListener(n,wake,true))}).catch(()=>{});else if(AC)EVS.forEach(n=>removeEventListener(n,wake,true))};EVS.forEach(n=>addEventListener(n,wake,true));
 const spd=document.getElementById('spd');spd.addEventListener('input',()=>{speed=+spd.value;document.getElementById('spdv').textContent=speed+'×';stats()});
-cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=Math.min(3,Math.max(.45,cam.zoom*Math.exp(-e.deltaY*.0015)));applyCam();if(!run)draw()},{passive:false});
+function zHint(el){if(!el)return;el.dataset.zh=(/Mac|iPhone|iPad/.test(navigator.platform)?'Hold ⌘':'Hold Ctrl')+' and scroll to zoom';el.classList.add('zh');clearTimeout(el._zh);el._zh=setTimeout(()=>el.classList.remove('zh'),1100)}
+cv.addEventListener('wheel',e=>{if(!(e.metaKey||e.ctrlKey)){zHint(cv.closest('.sim'));return}e.preventDefault();cam.zoom=Math.min(3,Math.max(.45,cam.zoom*Math.exp(-e.deltaY*.0015)));applyCam();if(!run)draw()},{passive:false});
 document.getElementById('reset').addEventListener('click',()=>{track=null;cam.px=cam.py=cam.az=0;cam.zoom=1;cam.spin=false;applyCam();seed=7;resetWH();P.forEach(p=>spawn(p,true));render()});
 let track=null,score={blue:0,red:0},scanT=-1,LOW=false,pfN=0,pfS=0,hudT=0,shipT=0;const scanTags=new Map(),logl=document.getElementById('logl'),scoreEl=document.getElementById('score'),hudEl=document.getElementById('hudline');const t00=performance.now();
 const CLASS={ent:'Constitution-class heavy cruiser',sd:'Imperial-class Star Destroyer',nm:'SR-2 stealth frigate',mf:'YT-1300 light freighter',sf:'Firefly-class transport',poa:'Halcyon-class light cruiser'};
@@ -707,7 +710,7 @@ new IntersectionObserver(es=>{galOn=es[0].isIntersecting}).observe(galC);
 const curId=()=>sysName.startsWith('acct:')?sysName.slice(5):sysName==='home'?ROOTL:sysName;
 const nodeName=n=>n.sp?getSys(n.k).name:n.id===ROOTL?'Ramnet Lab':'@'+n.l;
 const isLocked=k=>k==='home'||SCANNED.has(k);
-function galLbl(){const m=GN.filter(n=>n.k!=='home'&&SCANNED.has(n.k)).length;galLb.textContent=GN.length?GN.length+' systems charted · '+m+' signatures locked · drag to pan, scroll to zoom, click a system':'Charting the galaxy…'}
+function galLbl(){const m=GN.filter(n=>n.k!=='home'&&SCANNED.has(n.k)).length;galLb.textContent=GN.length?GN.length+' systems charted · '+m+' signatures locked · drag to pan, ⌘ or Ctrl + scroll to zoom, click a system':'Charting the galaxy…'}
 const COMC=['255,154,60','185,166,255','90,230,200','255,120,150','120,190,255','240,220,110','160,240,120','255,170,220','140,150,255','220,140,90','110,220,240','250,200,160'];let GC=[],GMUT=new Set(),GLABZ=1.8,GZMAX=7;
 function layoutGalaxy(){const A=GRAPH.accounts,ids=Object.keys(A),ix={},pre=ids.every(l=>typeof A[l].x==='number');
  GN=ids.map((l,i)=>{ix[l]=i;const a=A[l],s=hashN(l)%628/100,d=.15+Math.min(a.depth||0,4)*.4;return{id:l,k:keyOf(l),l,a,x:pre?a.x:Math.cos(s)*d,y:pre?a.y:Math.sin(s)*d,vx:0,vy:0,r:Math.min(17,1.5+Math.pow(a.fw||0,.25)*.6+Math.sqrt(a.fi||0)*.15),bh:isBHk(keyOf(l)),br:Math.max(.12,Math.min(1,Math.log10((a.rp||0)+1)/2.4)),ph:hashN(l)%100/16,c:a.c===undefined?0:a.c}});
@@ -774,7 +777,7 @@ galC.addEventListener('pointermove',e=>{const b=galC.getBoundingClientRect(),x=e
 galC.addEventListener('pointerup',e=>{const b=galC.getBoundingClientRect();if(gDrag&&gDrag.m<=4)showCard(galPick(e.clientX-b.left,e.clientY-b.top));gDrag=null;galC.style.cursor='grab'});
 galC.addEventListener('pointerleave',()=>{gHover=null});
 function gZoom(f,cx2,cy2){const Z=Math.min(GW,GHt)/2*.86*gc.z,ax=cx2===undefined?GW/2:cx2,ay=cy2===undefined?GHt/2:cy2,wx=gc.x+(ax-GW/2)/Z,wy=gc.y+(ay-GHt/2)/Z;gc.z=Math.min(GZMAX,Math.max(.6,gc.z*f));const Z2=Math.min(GW,GHt)/2*.86*gc.z;gc.x=wx-(ax-GW/2)/Z2;gc.y=wy-(ay-GHt/2)/Z2}
-galC.addEventListener('wheel',e=>{e.preventDefault();const b=galC.getBoundingClientRect();gZoom(Math.exp(-e.deltaY*.0015),e.clientX-b.left,e.clientY-b.top)},{passive:false});
+galC.addEventListener('wheel',e=>{if(!(e.metaKey||e.ctrlKey)){zHint(galC.closest('.galwrap'));return}e.preventDefault();const b=galC.getBoundingClientRect();gZoom(Math.exp(-e.deltaY*.0015),e.clientX-b.left,e.clientY-b.top)},{passive:false});
 document.getElementById('gzin').addEventListener('click',()=>gZoom(1.4));document.getElementById('gzout').addEventListener('click',()=>gZoom(1/1.4));
 document.getElementById('gfit').addEventListener('click',()=>{gc.x=gc.y=0;gc.z=1});
 document.getElementById('ghere').addEventListener('click',()=>{const n=GN.find(q=>q.id===curId());if(n){gc.x=n.x;gc.y=n.y;gc.z=Math.max(gc.z,2.2);showCard(n)}});
