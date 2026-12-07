@@ -10,13 +10,6 @@ PY=${PY:-/Users/bg/.pyenv/versions/3.12.12/bin/python3}
 if pgrep -f "tools/crawl.py" >/dev/null; then echo "$(date) crawl already running, skipping"; exit 0; fi
 
 echo "$(date) growing galaxy"
-GH_TOKEN=$(gh auth token) GROW=${GROW:-200} RESERVE=${RESERVE:-1500} "$PY" -u tools/crawl.py
-
-if ! git diff --quiet -- graph.json; then
-  n=$("$PY" -c "import json;print(len(json.load(open('graph.json'))['accounts']))")
-  git pull -q --rebase --autostash origin main
-  git add graph.json
-  git commit -q -m "Galaxy grows to $n systems" -- graph.json
-  git push -q origin main
-  echo "$(date) published $n systems"
-fi
+# PUBLISH=1: the crawler commits and pushes graph.json after every round
+GH_TOKEN=$(gh auth token) PUBLISH=1 GROW=${GROW:-200} RESERVE=${RESERVE:-1500} "$PY" -u tools/crawl.py
+echo "$(date) run finished"

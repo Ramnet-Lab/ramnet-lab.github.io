@@ -21,7 +21,7 @@ Run by hand from the repo root:
     MAX_ACCOUNTS=2000 GH_TOKEN=$(gh auth token) python3 tools/crawl.py
 The token is only used for the API calls; nothing about it is written out.
 """
-import hashlib, json, os, random, time, urllib.error, urllib.request
+import hashlib, json, os, random, subprocess, time, urllib.error, urllib.request
 from collections import Counter, defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 
@@ -31,6 +31,9 @@ ROOT = 'Ramnet-Lab'
 MAX_ACCOUNTS = int(os.environ.get('MAX_ACCOUNTS', 1000))
 GROW = int(os.environ.get('GROW', 0))          # if set: chart this many more than graph.json holds
 RESERVE = int(os.environ.get('RESERVE', 40))   # API calls per hour left untouched for everything else
+CHECKPOINT_MIN = float(os.environ.get('CHECKPOINT_MIN', 1))  # publish every round, at most once a minute
+PUBLISH = os.environ.get('PUBLISH') == '1'     # commit and push graph.json at each checkpoint
+PREV, PREV_N = {}, 0
 BATCH = 40          # accounts charted per round before re-ranking candidates
 FOLLOW_PAGES = 5    # up to 500 follows read per account
 UNCHARTED = 4       # follows outside the galaxy kept per account, for live exploration
@@ -41,6 +44,7 @@ STAR_PAGES = 10     # up to 1000 starred repos scanned per account
 MOONS = 7           # branch names kept per repo
 CACHE_DAYS = 14
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(HERE)
 OUT = os.path.join(HERE, '..', 'graph.json')
 CACHE = os.path.join(HERE, '.cache')
 TOKEN = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
@@ -171,6 +175,7 @@ def crawl():
     accounts, dead = {}, set()
     low = {}  # lowercased login -> charted login
     queue = [ROOT]
+    last = time.time()
     with ThreadPoolExecutor(8) as pool:
         while queue and len(accounts) < MAX_ACCOUNTS:
             for login, a in zip(queue, pool.map(account, queue)):
@@ -191,27 +196,46 @@ def crawl():
             top = score.most_common(1)
             print('%d accounts charted, %d candidates%s' % (
                 len(accounts), len(score), ', next hub @%s (%d links)' % top[0] if top else ''), flush=True)
+            if queue and time.time() - last > CHECKPOINT_MIN * 60 and len(accounts) > PREV_N:
+                publish(accounts, low, pool)
+                last = time.time()
+        publish(accounts, low, pool)
 
-        starred = [a for a in accounts.values() if a['mode'] == 'starred']
+
+def publish(accounts, low, pool):
+    """Write graph.json for the accounts charted so far (and push it if PUBLISH is set)."""
+    starred = [a for a in accounts.values() if a['mode'] == 'starred' and 'own' not in a]
+    if starred:
         print('reading own repos of %d accounts' % len(starred), flush=True)
         for a, own in zip(starred, pool.map(lambda a: own_repos(a['login']), starred)):
             a['own'] = own
-        repos = {}
-        for a in accounts.values():
-            for r in a.get('own', []):
-                repos.setdefault(r['full'], dict(r, by=[]))
-            for r in a['top']:
-                repos.setdefault(r['full'], dict(r, by=[]))
-                if a['mode'] == 'starred':
-                    repos[r['full']]['by'].append(a['login'])
-        print('reading branches of %d repos' % len(repos), flush=True)
-        for full, names in pool.map(branches, list(repos)):
-            r = repos[full]
-            db = r['db']
-            ordered = ([db] if db in names else []) + [n for n in names if n != db]
-            r['b'] = (ordered or [db])[:MOONS]
-            r['nb'] = len(names) or 1
-    return accounts, repos, low
+    repos = {}
+    for a in accounts.values():
+        for r in a.get('own', []):
+            repos.setdefault(r['full'], dict(r, by=[]))
+        for r in a['top']:
+            repos.setdefault(r['full'], dict(r, by=[]))
+            if a['mode'] == 'starred':
+                repos[r['full']]['by'].append(a['login'])
+    print('reading branches of %d repos' % len(repos), flush=True)
+    for full, names in pool.map(branches, list(repos)):
+        r = repos[full]
+        db = r['db']
+        ordered = ([db] if db in names else []) + [n for n in names if n != db]
+        r['b'] = (ordered or [db])[:MOONS]
+        r['nb'] = len(names) or 1
+    build(accounts, repos, low)
+    if PUBLISH:
+        n = len(accounts)
+        try:
+            subprocess.run(['git', 'add', 'graph.json'], cwd=ROOT_DIR, check=True)
+            if subprocess.run(['git', 'diff', '--cached', '--quiet', '--', 'graph.json'], cwd=ROOT_DIR).returncode:
+                subprocess.run(['git', 'commit', '-q', '-m', 'Galaxy grows to %d systems' % n, '--', 'graph.json'], cwd=ROOT_DIR, check=True)
+                subprocess.run(['git', 'pull', '-q', '--rebase', '--autostash', 'origin', 'main'], cwd=ROOT_DIR, check=True)
+                subprocess.run(['git', 'push', '-q', 'origin', 'main'], cwd=ROOT_DIR, check=True)
+                print('published %d systems' % n, flush=True)
+        except subprocess.CalledProcessError as e:
+            print('publish failed: %s' % e, flush=True)
 
 
 def communities(ids, nbr):
@@ -238,7 +262,7 @@ def communities(ids, nbr):
     return {i: rank[lab[i]] for i in ids}
 
 
-def layout(ids, edges, comm, root):
+def layout(ids, edges, comm, root, prev, nbr):
     n = len(ids)
     ix = {l: k for k, l in enumerate(ids)}
     rnd = np.random.default_rng(11)
@@ -246,10 +270,19 @@ def layout(ids, edges, comm, root):
     ang = np.array([2 * np.pi * comm[l] / max(nc, 1) * 2.399 for l in ids])
     rad = np.array([0.3 + 0.5 * min(comm[l], 12) / 12 for l in ids])
     pos = np.stack([np.cos(ang) * rad, np.sin(ang) * rad], 1) + rnd.normal(0, .05, (n, 2))
+    # systems already on the map keep their place; newcomers start beside a charted neighbour
+    known = [l for l in ids if l in prev]
+    for l in known:
+        pos[ix[l]] = prev[l]
+    for l in ids:
+        if l not in prev:
+            nb = [prev[t] for t in nbr[l] if t in prev]
+            if nb:
+                pos[ix[l]] = np.mean(nb, 0) + rnd.normal(0, .03, 2)
     pos[ix[root]] = 0
     E = np.array([[ix[a], ix[b]] for a, b in edges if a in ix and b in ix], dtype=int).reshape(-1, 2)
     k = 1.0 / np.sqrt(n)
-    temp = 0.1
+    temp = 0.1 if len(known) < n * .5 else 0.03
     for it in range(350):
         d = pos[:, None, :] - pos[None, :, :]
         dist2 = (d ** 2).sum(-1) + 1e-4
@@ -270,16 +303,7 @@ def layout(ids, edges, comm, root):
     return {l: (round(float(pos[ix[l], 0]), 4), round(float(pos[ix[l], 1]), 4)) for l in ids}
 
 
-def main():
-    global MAX_ACCOUNTS
-    if GROW:
-        try:
-            with open(OUT) as f:
-                MAX_ACCOUNTS = len(json.load(f)['accounts']) + GROW
-        except (OSError, ValueError, KeyError):
-            MAX_ACCOUNTS = GROW
-        print('growing the galaxy to %d systems' % MAX_ACCOUNTS, flush=True)
-    accounts, repos, low = crawl()
+def build(accounts, repos, low):
     ids = list(accounts)
     out = {}
     nbr = defaultdict(set)
@@ -312,16 +336,33 @@ def main():
                 dq.append(t)
     comm = communities(ids, nbr)
     print('laying out %d systems, %d links, %d communities' % (len(ids), len(edges), len(set(comm.values()))), flush=True)
-    pos = layout(ids, edges, comm, ROOT)
+    pos = layout(ids, edges, comm, ROOT, PREV, nbr)
     for l in ids:
         o = out[l]
         o['depth'] = depth.get(l, 9)
         o['c'] = comm[l]
         o['x'], o['y'] = pos[l]
-    print('%d repos, %d accounts' % (len(repos), len(out)))
-    with open(OUT, 'w') as f:
+        PREV[l] = pos[l]
+    print('%d repos, %d accounts' % (len(repos), len(out)), flush=True)
+    with open(OUT + '.tmp', 'w') as f:
         json.dump({'root': ROOT, 'built': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
                    'accounts': out, 'repos': repos}, f, separators=(',', ':'))
+    os.replace(OUT + '.tmp', OUT)
+
+
+def main():
+    global MAX_ACCOUNTS, PREV_N
+    try:
+        with open(OUT) as f:
+            old = json.load(f)['accounts']
+        PREV.update({l: (a['x'], a['y']) for l, a in old.items() if 'x' in a})
+        PREV_N = len(old)
+    except (OSError, ValueError, KeyError):
+        pass
+    if GROW:
+        MAX_ACCOUNTS = PREV_N + GROW
+        print('growing the galaxy to %d systems' % MAX_ACCOUNTS, flush=True)
+    crawl()
 
 
 if __name__ == '__main__':
