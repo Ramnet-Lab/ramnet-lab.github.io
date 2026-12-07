@@ -101,6 +101,89 @@ def get(path):
             raise
 
 
+def gql(query):
+    """POST a GraphQL query. GraphQL has its own hourly budget, separate from REST."""
+    body = json.dumps({'query': query}).encode()
+    hdr = {'Content-Type': 'application/json', 'User-Agent': 'orbital-graph-crawler', 'Authorization': 'Bearer ' + (TOKEN or '')}
+    for attempt in range(6):
+        try:
+            req = urllib.request.Request('https://api.github.com/graphql', data=body, headers=hdr)
+            with urllib.request.urlopen(req, timeout=60) as r:
+                left = int(r.headers.get('X-RateLimit-Remaining', 999))
+                out = json.load(r)
+                if left < 50:
+                    wait = int(r.headers.get('X-RateLimit-Reset', time.time() + 60)) - time.time() + 5
+                    print('  GraphQL budget nearly spent, sleeping %d min' % (wait // 60 + 1), flush=True)
+                    time.sleep(max(wait, 5))
+                return out.get('data') or {}
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 429, 502, 503, 504) and attempt < 5:
+                time.sleep(20 * (attempt + 1))
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError):
+            if attempt < 5:
+                time.sleep(5)
+                continue
+            raise
+
+
+def cput(kind, key, v):
+    p = cpath(kind, key)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + '.tmp', 'w') as f:
+        json.dump(v, f)
+    os.replace(p + '.tmp', p)
+
+
+def fresh(kind, key):
+    p = cpath(kind, key)
+    return os.path.exists(p) and time.time() - os.path.getmtime(p) < CACHE_DAYS * 86400
+
+
+def prefetch_branches(fulls, chunk=40):
+    """Fill the branch cache for many repos at once through GraphQL."""
+    todo = [f for f in fulls if not fresh('br', f.lower())]
+    if todo:
+        print('  GraphQL: branches of %d repos' % len(todo), flush=True)
+    for i in range(0, len(todo), chunk):
+        part = todo[i:i + chunk]
+        q = '{' + ' '.join('r%d: repository(owner: %s, name: %s) { refs(refPrefix: "refs/heads/", first: 100) { nodes { name } } }' % (
+            k, json.dumps(f.split('/')[0]), json.dumps(f.split('/', 1)[1])) for k, f in enumerate(part)) + '}'
+        try:
+            d = gql(q)
+        except urllib.error.HTTPError:
+            continue  # leave these for the REST fallback
+        for k, f in enumerate(part):
+            r = d.get('r%d' % k)
+            if r is not None:
+                cput('br', f.lower(), [n['name'] for n in r['refs']['nodes']] if r.get('refs') else [])
+
+
+def prefetch_own(logins, chunk=15):
+    """Fill the own-repos cache for many accounts at once through GraphQL."""
+    todo = [l for l in logins if not fresh('own', l.lower())]
+    if todo:
+        print('  GraphQL: own repos of %d accounts' % len(todo), flush=True)
+    for i in range(0, len(todo), chunk):
+        part = todo[i:i + chunk]
+        q = '{' + ' '.join('u%d: repositoryOwner(login: %s) { repositories(first: %d, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC, orderBy: {field: STARGAZERS, direction: DESC}) { nodes { name nameWithOwner stargazerCount description url owner { login } primaryLanguage { name } defaultBranchRef { name } } } }' % (
+            k, json.dumps(l), OWN) for k, l in enumerate(part)) + '}'
+        try:
+            d = gql(q)
+        except urllib.error.HTTPError:
+            continue
+        for k, l in enumerate(part):
+            u = d.get('u%d' % k)
+            if u is None:
+                continue
+            cput('own', l.lower(), [{
+                'n': r['name'], 'full': r['nameWithOwner'], 'sg': r['stargazerCount'],
+                'lang': (r.get('primaryLanguage') or {}).get('name') or '', 'd': (r.get('description') or '')[:200],
+                'owner': r['owner']['login'], 'db': (r.get('defaultBranchRef') or {}).get('name') or 'main',
+                'url': r['url']} for r in u['repositories']['nodes']])
+
+
 def slim(r):
     return {
         'n': r['name'], 'full': r['full_name'], 'sg': r.get('stargazers_count', 0),
@@ -207,6 +290,7 @@ def publish(accounts, low, pool):
     starred = [a for a in accounts.values() if a['mode'] == 'starred' and 'own' not in a]
     if starred:
         print('reading own repos of %d accounts' % len(starred), flush=True)
+        prefetch_own([a['login'] for a in starred])
         for a, own in zip(starred, pool.map(lambda a: own_repos(a['login']), starred)):
             a['own'] = own
     repos = {}
@@ -218,6 +302,7 @@ def publish(accounts, low, pool):
             if a['mode'] == 'starred':
                 repos[r['full']]['by'].append(a['login'])
     print('reading branches of %d repos' % len(repos), flush=True)
+    prefetch_branches(list(repos))
     for full, names in pool.map(branches, list(repos)):
         r = repos[full]
         db = r['db']
