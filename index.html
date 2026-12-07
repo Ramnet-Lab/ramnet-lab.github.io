@@ -702,7 +702,7 @@ function swapSys(to,back){if(back)NAV.pop();else if(sysName!==to)NAV.push(sysNam
 function pathHud(){if(!NAV.length&&sysName==='home')return'';const k=[...NAV,sysName],s=k.slice(-4).map(x=>getSys(x).short).join(' › ');return'<span>Path <b>'+esc((k.length>4?'… › ':'')+s)+'</b></span>'}
 let LANES=null,GL=[],GN=[],GE=[],gHover=null,gSel=null,galOn=false,GW=1,GHt=1,gdpr=1,gDrag=null;const gc={x:0,y:0,z:1},galC=document.getElementById('gal'),gx=galC.getContext('2d'),galLb=document.getElementById('gallbl'),galCard=document.getElementById('galcard'),galSel=document.getElementById('galsel');
 const GST=Array.from({length:260},()=>({x:Math.random(),y:Math.random(),b:.15+Math.random()*.5,z:Math.random()<.1?1.6:1}));
-new ResizeObserver(()=>{const b=galC.getBoundingClientRect();gdpr=Math.min(devicePixelRatio||1,2);GW=b.width;GHt=b.height;galC.width=GW*gdpr|0;galC.height=GHt*gdpr|0}).observe(galC);
+new ResizeObserver(()=>{const b=galC.getBoundingClientRect();gdpr=Math.min(devicePixelRatio||1,2);GW=b.width;GHt=b.height;galC.width=GW*gdpr|0;galC.height=GHt*gdpr|0;galLast=0}).observe(galC);
 new IntersectionObserver(es=>{galOn=es[0].isIntersecting}).observe(galC);
 const curId=()=>sysName.startsWith('acct:')?sysName.slice(5):sysName==='home'?ROOTL:sysName;
 const nodeName=n=>n.sp?getSys(n.k).name:n.id===ROOTL?'Ramnet Lab':'@'+n.l;
@@ -731,7 +731,7 @@ function layoutGalaxy(){const A=GRAPH.accounts,ids=Object.keys(A),ix={},pre=ids.
  const hubs=GN.filter(n=>n.rank<15).sort((a,b)=>a.rank-b.rank);galSel.innerHTML='<option value="">Find a system…</option><optgroup label="Most connected"></optgroup><optgroup label="All systems"></optgroup>';const og=galSel.querySelectorAll('optgroup'),mk=(n,t)=>{const o=document.createElement('option');o.value=n.id;o.textContent=t;return o};
  for(const n of hubs)og[0].appendChild(mk(n,nodeName(n)+' · '+(n.a.fi||0)+' links'));for(const n of opts)og[1].appendChild(mk(n,nodeName(n)));galLbl()}
 galSel.addEventListener('change',()=>{const n=GN.find(q=>q.id===galSel.value);if(n){gc.x=n.x;gc.y=n.y;gc.z=Math.max(gc.z,2.4);showCard(n)}});
-function drawGal(){if(!galOn||GW<2)return;const t=performance.now()/1000,c=gx;c.setTransform(gdpr,0,0,gdpr,0,0);c.fillStyle='#02040a';c.fillRect(0,0,GW,GHt);
+let galLast=0;function drawGal(){if(GW<2)return;const t=performance.now()/1000;if(!galOn&&t-galLast<1)return;galLast=t,c=gx;c.setTransform(gdpr,0,0,gdpr,0,0);c.fillStyle='#02040a';c.fillRect(0,0,GW,GHt);
  for(const s of GST){c.fillStyle='rgba(220,225,255,'+s.b+')';c.fillRect((((s.x-gc.x*.08)%1)+1)%1*GW,(((s.y-gc.y*.08)%1)+1)%1*GHt,s.z,s.z)}
  if(!GN.length){c.fillStyle='#ff9a3c';c.font='500 15px Inter,sans-serif';c.fillText('Charting the galaxy…',20,36);return}
  const Z=Math.min(GW,GHt)/2*.86*gc.z,G=n=>{const[px,py]=gPos(n,t);return[GW/2+(px-gc.x)*Z,GHt/2+(py-gc.y)*Z]},cur=curId(),am='255,154,60',zs=Math.sqrt(gc.z);
