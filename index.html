@@ -866,7 +866,7 @@ spC.addEventListener('pointermove',e=>{if(!SC||!spDrag)return;const b=spC.getBou
 spC.addEventListener('pointerup',()=>{spDrag=null});
 document.getElementById('scanX').addEventListener('click',()=>{closeScanner();toast('Scan aborted')});
 addEventListener('keydown',e=>{if(SC&&e.key==='Escape'){closeScanner();toast('Scan aborted')}});
-fetch('graph.json').then(r=>r.ok?r.json():null).then(g=>{if(g&&g.accounts&&g.repos){GRAPH=g;layoutGalaxy()}}).catch(()=>{});
+fetch('graph.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(g=>{if(g&&g.accounts&&g.repos){GRAPH=g;layoutGalaxy()}}).catch(()=>{});
 function galUpdate(g){const old=new Map(GN.map(n=>[n.id,n])),sel=gSel&&gSel.id,now=performance.now()/1000;GRAPH=g;layoutGalaxy();let add=0;
  for(const n of GN){const o=old.get(n.id);if(o){const[ox2,oy2]=gPos(o,now);n.fx=ox2;n.fy=oy2;n.ft=now}else{n.born=now;add++}}
  if(sel)gSel=GN.find(n=>n.id===sel)||null;if(add&&old.size)toast('Galaxy map: '+add+' new system'+(add===1?'':'s')+' charted, '+GN.filter(n=>!n.sp).length+' in all')}
