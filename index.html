@@ -173,7 +173,59 @@ const P=[
 {n:'ARES',repo:'ARES',b:['x','x'],c:'#ff3b47',s:.9,r:9.1,e:.05,d:'Classified.',t:[],u:''},
 {n:'KCX',repo:'KCX',b:['main','feat/contract-bidding','feat/service-contracts'],c:'#35c9a5',s:.9,r:12.4,e:.06,d:'Kestrel Commodities Exchange: a player-driven market for Star Citizen that fuses per-terminal price data and charts with a player order board, plus a bazaar for ships and crafted goods.',t:['Market data','Order book','Auctions'],u:'https://github.com/Ramnet-Lab/KCX'}];
 const TSC=.25,GM=40,SH=2.6,THE=3.4,TILT=.36;
-const cv=document.getElementById('c'),cx=cv.getContext('2d'),panel=document.getElementById('panel'),toastEl=document.getElementById('toast');
+const cv=document.getElementById('c'),cx0=cv.getContext('2d'),panel=document.getElementById('panel'),toastEl=document.getElementById('toast');let cx=cx0;
+// Black hole renderer (WebGL2). Every pixel near the hole traces a light ray backwards through
+// Schwarzschild spacetime (photon orbit equation, x'' = -3/2 h^2 x / r^5 with r_s = 1). Rays that
+// fall below the horizon are the shadow; rays that cross the equatorial plane between the innermost
+// stable orbit (3 r_s) and the outer edge pick up light from a thin accretion disk. Disk light uses
+// the Shakura-Sunyaev / Novikov-Thorne temperature profile, blackbody colour, and the exact
+// Schwarzschild redshift for gas on circular orbits (gravitational + Doppler), with intensity
+// scaling as g^4. Rays that escape show the lensed star field, so the Einstein ring, the photon
+// ring and the far side of the disk arching over the hole all come out of the physics.
+const BHGL=(()=>{try{const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');c.style.pointerEvents='none';cv.after(c);
+ const gl=c.getContext('webgl2',{premultipliedAlpha:true,alpha:true,antialias:false});if(!gl){c.remove();return null}
+ const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
+ const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,`#version 300 es
+in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;uniform vec2 uRes,uO;uniform float uK,uSe,uCe,uAz,uT,uSc;out vec4 o;
+const float RIN=3.,ROUT=9.5;
+float h1(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 x){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(x);x=x*2.03+1.7;a*=.5;}return s;}
+vec3 bb(float T){T=clamp(T,1000.,40000.)/100.;float r=T<=66.?1.:clamp(1.292936*pow(T-60.,-.1332047),0.,1.);
+ float g=T<=66.?clamp(.3900816*log(T)-.6318414,0.,1.):clamp(1.129891*pow(T-60.,-.0755148),0.,1.);
+ float b=T>=66.?1.:T<=19.?0.:clamp(.5432068*log(T-10.)-1.196254,0.,1.);return vec3(r,g,b);}
+vec3 sky(vec3 d){float c=cos(uAz),s=sin(uAz);d=vec3(c*d.x-s*d.z,d.y,s*d.x+c*d.z);vec3 col=vec3(0);
+ for(int l=0;l<2;l++){float sc=l==0?70.:170.,th=l==0?.9:.965;vec3 q=d*sc,i=floor(q),f=fract(q)-.5;float r=h1(i);
+  vec3 j=vec3(h1(i+3.1),h1(i+7.3),h1(i+11.7))-.5;float dd=length(f-j*.6);
+  if(r>th){float br=(r-th)/(1.-th);col+=mix(vec3(1.,.82,.65),vec3(.72,.82,1.),h1(i+5.))*br*smoothstep(.1,0.,dd)*(l==0?1.8:1.);}}
+ float band=exp(-pow(d.y*2.6+.35*sin(d.x*2.3+d.z),2.));col+=vec3(.1,.075,.14)*band*(.35+.65*fbm(d*5.))*.6;return col;}
+vec4 disk(vec3 q,vec3 v){float r=length(q),f=pow(max(1e-7,(1.-sqrt(RIN/r))/(r*r*r)),.25)/.2141,Om=sqrt(.5/(r*r*r));
+ float Lz=dot(cross(q,-v),vec3(0.,-1.,0.)),g=sqrt(1.-1.5/r)/max(.05,1.-Om*Lz);
+ float ph=atan(q.z,q.x)+uAz,P=70.,t1=mod(uT,P),t2=mod(uT+P*.5,P),w=abs(t1/P*2.-1.);
+ float a1=ph-Om*t1,a2=ph-Om*t2;
+ float n=mix(fbm(vec3(cos(a1)*r,sin(a1)*r,r*3.)*1.7),fbm(vec3(cos(a2)*r,sin(a2)*r,r*3.+7.)*1.7),w);
+ float dens=clamp(.3+1.2*n,0.,1.6),hot=pow(clamp(n*1.25,0.,1.),6.)*2.2,edge=smoothstep(RIN,RIN+.3,r)*smoothstep(ROUT,ROUT-4.,r);
+ float I=pow(g,4.)*f*f*f*f;vec3 c=pow(bb(3900.*f*g),vec3(1.6))*I*(dens+hot)*1.5;return vec4(c*edge,clamp(edge*(.2+.75*dens),0.,.97));}
+void main(){vec2 px=gl_FragCoord.xy/uSc;px.y=uRes.y-px.y;float a=(px.x-uO.x)/uK,b=-(px.y-uO.y)/uK,bi=length(vec2(a,b));
+ vec3 nc=vec3(0.,uSe,uCe),up=vec3(0.,uCe,-uSe),rt=vec3(1.,0.,0.),dir;vec4 acc=vec4(0.);
+ if(bi>13.){float al=2./bi;dir=normalize(-nc*cos(al)-(rt*a+up*b)/bi*sin(al));}
+ else{vec3 p=rt*a+up*b+nc*15.,v=-nc,L=cross(p,v);float h2=dot(L,L);bool hole=false;
+  for(int i=0;i<260;i++){float r=length(p),dt=clamp(.055*r,.012,.9);vec3 ac=-1.5*h2*p/pow(r,5.),pn=p+v*dt+.5*ac*dt*dt;float rn=length(pn);
+   v+=.5*(ac-1.5*h2*pn/pow(rn,5.))*dt;
+   if(p.y*pn.y<0.){vec3 q=mix(p,pn,p.y/(p.y-pn.y));float rq=length(q);if(rq>RIN&&rq<ROUT){vec4 d=disk(q,v);acc.rgb+=(1.-acc.a)*d.rgb;acc.a+=(1.-acc.a)*d.a;}}
+   p=pn;if(rn<1.){hole=true;break;}if(rn>16.&&dot(p,v)>0.)break;if(acc.a>.985)break;}
+  if(hole){o=vec4(1.-exp(-acc.rgb*1.2),1.);return;}dir=normalize(v);}
+ vec3 sk=sky(dir),col=1.-exp(-(acc.rgb+(1.-acc.a)*sk)*1.2);
+ o=vec4(col,clamp(max(acc.a,max(col.r,max(col.g,col.b))),0.,1.));}`));
+ gl.bindAttribLocation(pr,0,'p');gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw gl.getProgramInfoLog(pr);
+ const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const U={};for(const k of['uRes','uO','uK','uSe','uCe','uAz','uT','uSc'])U[k]=gl.getUniformLocation(pr,k);
+ return{c,size(W,H,d){const k=Math.min(d,2)*.55;c.width=Math.max(1,W*k|0);c.height=Math.max(1,H*k|0)},
+  draw(W,H,o0,o1,Kp,az,t){c.style.display='';gl.viewport(0,0,c.width,c.height);gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+   gl.uniform2f(U.uRes,W,H);gl.uniform2f(U.uO,o0,o1);gl.uniform1f(U.uK,Kp);gl.uniform1f(U.uSe,TILT);gl.uniform1f(U.uCe,Math.sqrt(1-TILT*TILT));gl.uniform1f(U.uAz,az);gl.uniform1f(U.uT,t);gl.uniform1f(U.uSc,c.width/W);gl.drawArrays(gl.TRIANGLES,0,3)},
+  hide(){c.style.display='none'}}}catch(e){console.warn('black hole WebGL off',e);return null}})();
+const cvF=document.createElement('canvas');cvF.setAttribute('aria-hidden','true');cvF.style.pointerEvents='none';(BHGL?BHGL.c:cv).after(cvF);const cxF=cvF.getContext('2d');cv.parentNode.style.background='#06050c';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W=1,H=1,dpr=1,K=1,ox=0,oy=0,run=!reduce,speed=1,sel=0,hover=-1,drag=null,tPrev=performance.now(),toastT=0;
 let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -187,7 +239,7 @@ const whPos=w=>w.p&&!w.p.fall?[w.p.x,w.p.y]:[(w.r||WR)*Math.cos(w.a),(w.r||WR)*M
 function whOrbits(){const L=WHS[sysName];if(!L)return;const sig=P.length+'/'+L.length;if(L._o===sig)return;L._o=sig;
  const rs=P.map(p=>p.ro||ORB(p.r)).sort((a,b)=>a-b),g=[];for(let i=1;i<rs.length;i++)if(rs[i]-rs[i-1]>1.6)g.push((rs[i]+rs[i-1])/2);const hi=(rs[rs.length-1]||12)+2.2;if(!g.length)g.push(hi);
  const n=L.length;L.forEach((w,i)=>{const k=Math.min(g.length-1,Math.floor((i+.5)*g.length/n)),dup=L.slice(0,i).filter(q=>q.r!==undefined&&Math.abs(q.r-g[k])<.5).length;w.r=g[k]+dup*.55})}
-function size(){const b=cv.getBoundingClientRect();dpr=Math.min((devicePixelRatio||1)*(window.DPRS||1.5),4);W=b.width;H=b.height;cv.width=W*dpr|0;cv.height=H*dpr|0;K0=Math.max(4,Math.min(W/2/VRC,H/2/(VRC*TILT+2.6)));ox0=W*(W>900?.58:.5);oy0=H*.53;applyCam();draw()}
+function size(){const b=cv.getBoundingClientRect();dpr=Math.min((devicePixelRatio||1)*(window.DPRS||1.5),4);W=b.width;H=b.height;cv.width=W*dpr|0;cv.height=H*dpr|0;cvF.width=cv.width;cvF.height=cv.height;if(BHGL)BHGL.size(W,H,dpr);K0=Math.max(4,Math.min(W/2/VRC,H/2/(VRC*TILT+2.6)));ox0=W*(W>900?.58:.5);oy0=H*.53;applyCam();draw()}
 let arrT=null,K0=1,ox0=0,oy0=0;const cam={px:0,py:0,az:0,zoom:1,spin:false};
 function applyCam(){K=K0*cam.zoom;ox=ox0+cam.px;oy=oy0+cam.py}
 const rx=(x,y)=>x*Math.cos(cam.az)-y*Math.sin(cam.az),ry=(x,y)=>x*Math.sin(cam.az)+y*Math.cos(cam.az);
@@ -412,11 +464,13 @@ function drawFall(){cx.globalCompositeOperation='lighter';cx.lineCap='round';
 function drawAim(){if(!aim)return;const{a,b}=aim;cx.strokeStyle='rgba(255,220,180,.7)';cx.setLineDash([5,5]);cx.lineWidth=1.5;cx.beginPath();cx.moveTo(b[0],b[1]);cx.lineTo(b[0]+(b[0]-a[0])*3,b[1]+(b[1]-a[1])*3);cx.stroke();cx.setLineDash([])}
 function drawFx(){for(const g of rings){if(g.t<0)continue;const[x,y]=S(g.x,g.y),k=g.t/1.2,R=g.R*K*(.2+k);cx.strokeStyle='rgba(255,200,150,'+(1-k)*.8+')';cx.lineWidth=3*(1-k)+1;cx.beginPath();cx.ellipse(x,y,R,R*Math.max(TILT,.5),0,0,7);cx.stroke()}
   if(flash>0){cx.fillStyle='rgba(255,235,210,'+flash*.6+')';cx.fillRect(0,0,W,H)}}
-function draw(){cx.setTransform(dpr,0,0,dpr,0,0);if(shake>0)cx.translate((rnd()-.5)*shake,(rnd()-.5)*shake);cx.fillStyle='#06050c';cx.fillRect(0,0,W,H);drawStars();
+function draw(){const bhg=!!(BHGL&&BH()),sx=shake>0?(rnd()-.5)*shake:0,sy=shake>0?(rnd()-.5)*shake:0;cx=cx0;
+  for(const k of[cx0,cxF]){k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,cv.width,cv.height);k.setTransform(dpr,0,0,dpr,sx*dpr,sy*dpr)}
+  if(!bhg){cx.fillStyle='#06050c';cx.fillRect(0,0,W,H);drawStars()}
   const order=P.map((p,i)=>i).sort((a,b)=>ry(P[a].x,P[a].y)-ry(P[b].x,P[b].y));
   for(const i of order)if(ry(P[i].x,P[i].y)<0||P[i].fall>0)drawPlanet(P[i],i);
-  if(!BH())drawSun();else{drawDisk(true);drawHole();drawDisk(false)}drawFall();
-  for(const i of order)if(ry(P[i].x,P[i].y)>=0&&P[i].fall===0)drawPlanet(P[i],i);drawWormhole();drawShips();drawIFF();drawScan();drawAim();drawFx();drawJump()}
+  if(!BH())drawSun();else if(!bhg){drawDisk(true);drawHole();drawDisk(false)}if(bhg)BHGL.draw(W,H,ox,oy,K*SH/2.6,cam.az,clock*3);else if(BHGL)BHGL.hide();cx=cxF;drawFall();
+  for(const i of order)if(ry(P[i].x,P[i].y)>=0&&P[i].fall===0)drawPlanet(P[i],i);drawWormhole();drawShips();drawIFF();drawScan();drawAim();drawFx();drawJump();cx=cx0}
 function loop(now){const dt=Math.min(.05,(now-tPrev)/1000);tPrev=now;if(cam.spin)cam.az+=dt*.15;if(arrT!==null){const k=Math.min(1,(now-arrT)/1600);cam.zoom=1+3*(1-k)**3;applyCam();if(k>=1)arrT=null}tickJump(dt);if(run)step(dt*speed);tick(dt);draw();drawMap(dt);if(sel>=0&&run&&now%500<20)stats();requestAnimationFrame(loop)}
 function per(p){const a=(p.rmin+p.rmax)/2;return 2*Math.PI*Math.sqrt(a*a*a/GM)}
 function stats(){const p=P[sel],el=document.getElementById('st');if(el&&p)el.textContent='Orbit '+p.rmin.toFixed(1)+' to '+p.rmax.toFixed(1)+(!BH()?' stellar radii':' horizon radii')+' · period '+(per(p)/(speed*TSC)).toFixed(1)+' s at '+speed+'× time'}
