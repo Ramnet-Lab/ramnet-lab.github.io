@@ -744,7 +744,7 @@ const curId=()=>sysName.startsWith('acct:')?sysName.slice(5):sysName==='home'?RO
 const nodeName=n=>n.sp?getSys(n.k).name:n.id===ROOTL?'Ramnet Lab':'@'+n.l;
 const isLocked=k=>k==='home'||SCANNED.has(k);
 function galLbl(){const m=GN.filter(n=>n.k!=='home'&&SCANNED.has(n.k)).length;galLb.textContent=GN.length?GN.length+' systems charted · '+m+' signatures locked · drag to pan, ⌘ or Ctrl + scroll to zoom, click a system':'Charting the galaxy…'}
-const COMC=['255,154,60','185,166,255','90,230,200','255,120,150','120,190,255','240,220,110','160,240,120','255,170,220','140,150,255','220,140,90','110,220,240','250,200,160'];let GC=[],GMUT=new Set(),GLABZ=1.8,GZMAX=7,GNNM=.05,GVER=0,GMOV=false;const GTC=.62,GTS=.78,GROT=reduce?0:2*Math.PI/600;let GNM=null;
+const COMC=['255,154,60','185,166,255','90,230,200','255,120,150','120,190,255','240,220,110','160,240,120','255,170,220','140,150,255','220,140,90','110,220,240','250,200,160'];let GC=[],GMUT=new Set(),GLABZ=1.8,GZMAX=7,GNNM=.05,GVER=0,GMOV=false,gFollow=false;const GTC=.62,GTS=.78,GROT=reduce?0:2*Math.PI/600;let GNM=null;
 const gTops=n=>n.sp?(n.id==='stars'?(DATA.stars||[]).map(p=>({n:p.n,lang:p.t[0]})):[]):(n.a.top||[]).map(f=>GRAPH.repos[f]).filter(Boolean);
 const gCol=n=>{const C=n.bh?'255,170,90':getSys(n.k).sun[4],f=VISITED.has(n.id)?1.25:isLocked(n.k)?1:.8;return C.split(',').map(q=>Math.min(1,q/255*f))};
 function layoutGalaxy(){const A=GRAPH.accounts,ids=Object.keys(A),ix={},pre=ids.every(l=>typeof A[l].x==='number');
@@ -777,7 +777,7 @@ function layoutGalaxy(){const A=GRAPH.accounts,ids=Object.keys(A),ix={},pre=ids.
 galSel.addEventListener('change',()=>{const n=GN.find(q=>q.id===galSel.value);if(n){gc.x=n.wx===undefined?n.x:n.wx;gc.y=n.wy===undefined?n.y:n.wy;gc.z=Math.max(gc.z,2.4);showCard(n)}});
 let galLast=0;function drawGal(){if(GW<2)return;const t=performance.now()/1000;if(!galOn&&t-galLast<1)return;galLast=t,c=gx;c.setTransform(gdpr,0,0,gdpr,0,0);const GG=window.GalGL&&GalGL.ok;if(GG)c.clearRect(0,0,GW,GHt);else{c.fillStyle='#02040a';c.fillRect(0,0,GW,GHt)}
  if(!GG)for(const s of GST){c.fillStyle='rgba(220,225,255,'+s.b+')';c.fillRect((((s.x-gc.x*.08)%1)+1)%1*GW,(((s.y-gc.y*.08)%1)+1)%1*GHt,s.z,s.z)}
- if(GN.length)gWorld(t);if(!GN.length){c.fillStyle='#ff9a3c';c.font='500 15px Inter,sans-serif';c.fillText('Charting the galaxy…',20,36);return}
+ if(GN.length)gWorld(t);if(gFollow&&gSel&&gSel.wx!==undefined){const k=reduce?1:.12;gc.x+=(gSel.wx-gc.x)*k;gc.y+=(gSel.wy-gc.y)*k}if(!GN.length){c.fillStyle='#ff9a3c';c.font='500 15px Inter,sans-serif';c.fillText('Charting the galaxy…',20,36);return}
  const Z=Math.min(GW,GHt)/2*.86*gc.z,G=n=>[GW/2+(n.wx-gc.x)*Z,GHt/2+(n.wy-gc.y)*Z],cur=curId(),am='255,154,60',zs=Math.sqrt(gc.z);if(GG)GalGL.frame({GN,GE,GL,GMUT,gc,Z,zs,GW,GHt,dpr:gdpr,ver:GVER,mov:GMOV,col:gCol,piv:GPIV,mul:GN.length>200?.75:1,t:reduce?0:t,tops:gTops,lc:LANGC});
  if(!GG)for(const o of GC){const[x,y]=G(o),rr=Math.max(30,o.r*Z*1.5),g=c.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,'rgba('+o.col+',.1)');g.addColorStop(1,'rgba('+o.col+',0)');c.fillStyle=g;c.beginPath();c.arc(x,y,rr,0,7);c.fill()}
  if(GPIV&&GSPIN){for(const o of[gSel,gHover]){if(!o||!o.par)continue;const[pX,pY]=G(o.par),[qx,qy]=gPos(o,t),[px0,py0]=gPos(o.par,t),r=Math.hypot(qx-px0,qy-py0)*Z;c.strokeStyle='rgba(255,226,196,.13)';c.lineWidth=1;c.setLineDash([2,6]);c.beginPath();c.arc(pX,pY,r,0,7);c.stroke();c.setLineDash([])}}
@@ -817,7 +817,7 @@ function gWorld(t){GMOV=!!(GNM&&GROT);const an=-GROT*t,ca=Math.cos(an),sa=Math.s
  for(const o of GC){let x=0,y=0;for(const n of o.ns){x+=n.wx;y+=n.wy}o.wx=x/o.ns.length;o.wy=y/o.ns.length}}
 function gPos(n,t){if(n.ft===undefined)return[n.x,n.y];const k=Math.min(1,(t-n.ft)/2.5),e=k*k*(3-2*k);if(k>=1)n.ft=undefined;return[n.fx+(n.x-n.fx)*e,n.fy+(n.y-n.fy)*e]}
 function galPick(x,y){let best=null,bd=18;for(const n of GN){if(n.sx===undefined)continue;const d=Math.hypot(n.sx-x,n.sy-y)-(n.sr||0);if(d<bd){bd=d;best=n}}return best}
-function showCard(n){gSel=n||null;if(!n){galCard.hidden=true;return}galCard.hidden=false;const k=n.k,here=k===sysName,a=n.a,lk=isLocked(k);
+function showCard(n){gSel=n||null;gFollow=!!n;if(!n){galCard.hidden=true;return}galCard.hidden=false;const k=n.k,here=k===sysName,a=n.a,lk=isLocked(k);
  galCard.innerHTML='<h3></h3><p class="ow"></p><p class="cl"></p><p class="ds"></p><p class="fq"></p><ul></ul><button class="jbtn" type="button"></button>';
  galCard.querySelector('h3').textContent=nodeName(n);
  galCard.querySelector('.ow').textContent=n.sp?'':(a.name?a.name+' · ':'')+(a.org?'Organization':'Developer')+(a.fw?' · '+fmtK(a.fw)+' followers':'');
@@ -828,14 +828,14 @@ function showCard(n){gSel=n||null;if(!n){galCard.hidden=true;return}galCard.hidd
  const b=galCard.querySelector('.jbtn');b.textContent=here?'You are here':'Jump →';b.disabled=here;b.addEventListener('click',()=>{document.querySelector('.sim').scrollIntoView({behavior:reduce?'auto':'smooth'});jumpKey(k,null,false,true)})}
 galC.addEventListener('pointerdown',e=>{const b=galC.getBoundingClientRect();gDrag={x:e.clientX,y:e.clientY,gx:gc.x,gy:gc.y,m:0};galC.setPointerCapture(e.pointerId)});
 galC.addEventListener('pointermove',e=>{const b=galC.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,Z=Math.min(GW,GHt)/2*.86*gc.z;
- if(gDrag){gDrag.m=Math.max(gDrag.m,Math.hypot(e.clientX-gDrag.x,e.clientY-gDrag.y));if(gDrag.m>4){gc.x=gDrag.gx-(e.clientX-gDrag.x)/Z;gc.y=gDrag.gy-(e.clientY-gDrag.y)/Z;galC.style.cursor='grabbing';return}}
+ if(gDrag){gDrag.m=Math.max(gDrag.m,Math.hypot(e.clientX-gDrag.x,e.clientY-gDrag.y));if(gDrag.m>4){gFollow=false;gc.x=gDrag.gx-(e.clientX-gDrag.x)/Z;gc.y=gDrag.gy-(e.clientY-gDrag.y)/Z;galC.style.cursor='grabbing';return}}
  gHover=galPick(x,y);galC.style.cursor=gHover?'pointer':'grab';if(gHover)prefetch(gHover.k)});
 galC.addEventListener('pointerup',e=>{const b=galC.getBoundingClientRect();if(gDrag&&gDrag.m<=4)showCard(galPick(e.clientX-b.left,e.clientY-b.top));gDrag=null;galC.style.cursor='grab'});
 galC.addEventListener('pointerleave',()=>{gHover=null});
 function gZoom(f,cx2,cy2){const Z=Math.min(GW,GHt)/2*.86*gc.z,ax=cx2===undefined?GW/2:cx2,ay=cy2===undefined?GHt/2:cy2,wx=gc.x+(ax-GW/2)/Z,wy=gc.y+(ay-GHt/2)/Z;gc.z=Math.min(GZMAX,Math.max(.6,gc.z*f));const Z2=Math.min(GW,GHt)/2*.86*gc.z;gc.x=wx-(ax-GW/2)/Z2;gc.y=wy-(ay-GHt/2)/Z2}
 galC.addEventListener('wheel',e=>{if(!(e.metaKey||e.ctrlKey)){zHint(galC.closest('.galwrap'));return}e.preventDefault();const b=galC.getBoundingClientRect();gZoom(Math.exp(-e.deltaY*.0015),e.clientX-b.left,e.clientY-b.top)},{passive:false});
 document.getElementById('gzin').addEventListener('click',()=>gZoom(1.4));document.getElementById('gzout').addEventListener('click',()=>gZoom(1/1.4));
-document.getElementById('gfit').addEventListener('click',()=>{[gc.x,gc.y]=GPIV?[GPIV.wx??GPIV.x,GPIV.wy??GPIV.y]:[0,0];gc.z=1});
+document.getElementById('gfit').addEventListener('click',()=>{gFollow=false;[gc.x,gc.y]=GPIV?[GPIV.wx??GPIV.x,GPIV.wy??GPIV.y]:[0,0];gc.z=1});
 document.getElementById('ghere').addEventListener('click',()=>{const n=GN.find(q=>q.id===curId());if(n){gc.x=n.wx===undefined?n.x:n.wx;gc.y=n.wy===undefined?n.y:n.wy;gc.z=Math.max(gc.z,2.2);showCard(n)}});
 const SCANNED=new Set((()=>{try{return JSON.parse(localStorage.getItem('rl:scanned'))||[]}catch(e){return[]}})());
 function sig(k){let sd=hashN('sig:'+k)||1;const r=()=>(sd=sd*16807%2147483647)/2147483647;const d1=16+r()*44,d2=16+r()*44,c=60+r()*(1000-120-d1-d2);return{c,d:[0,d1,d1+d2],a:[1,.55+r()*.4,.55+r()*.4]}}
