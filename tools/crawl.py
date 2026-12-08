@@ -328,15 +328,17 @@ def publish(accounts, low, pool):
 # Clusters: Louvain communities of the follow graph. Clusters bigger than CLUSTER_MAX are
 # split again on their own, clusters smaller than CLUSTER_MIN join the cluster they have the
 # most follow links with. A cluster's hub is its member with the most followers inside the galaxy.
-# Spread: inside a cluster the hub sits in the middle and members spiral out in sunflower
-# order, best connected first, so every star gets the same room. A cluster's radius grows with
-# the square root of its size. Clusters are placed by how strongly they link to each other,
-# the most-followed developer's cluster in the centre, and no two clusters come closer than
-# GAP_K times their combined radii plus GAP_MIN.
+# Shape: a spiral galaxy. The most-followed developer sits at the very centre and their cluster
+# fills the central bulge. Every other cluster takes a run of one spiral arm: clusters most
+# linked to what is already placed go nearest the core, and each new cluster goes on the arm
+# with the fewest systems so far, so the arms stay even. Inside its run a cluster's hub sits in
+# the middle. Systems are spread across the arm's width and the disc's thickness by a fixed
+# per-developer offset, so a system keeps its place as the galaxy grows.
 CLUSTER_MAX = 40
 CLUSTER_MIN = 3
-GAP_K = 1.6
-GAP_MIN = 3.0
+ARMS = 4
+BULGE = 0.13       # radius of the central bulge, as a share of the galaxy radius
+WIND = 1.5         # how many half turns each arm winds from the bulge to the rim
 
 
 def communities(ids, nbr):
@@ -369,104 +371,65 @@ def communities(ids, nbr):
     return {l: k for k, part in enumerate(big) for l in part}
 
 
+def _gauss(key):
+    h = hashlib.sha1(key.encode()).digest()
+    u1, u2 = (int.from_bytes(h[:4], 'big') + .5) / 2 ** 32, (int.from_bytes(h[4:8], 'big') + .5) / 2 ** 32
+    return np.sqrt(-2 * np.log(u1)) * np.cos(2 * np.pi * u2)
+
+
 def layout(ids, edges, comm, root, prev, nbr, fw):
-    rnd = np.random.default_rng(11)
     members = defaultdict(list)
     for l in ids:
         members[comm[l]].append(l)
     indeg = Counter(t for _, t in edges)
-    rad = {c: np.sqrt(len(m)) for c, m in members.items()}
-    # cluster graph, weighted by the follows between clusters
-    CG = nx.Graph()
-    CG.add_nodes_from(members)
-    for a, b in edges:
-        ca, cb = comm[a], comm[b]
-        if ca != cb:
-            w = CG.get_edge_data(ca, cb, {'weight': 0})['weight']
-            CG.add_edge(ca, cb, weight=w + 1)
-    pivot = max(ids, key=lambda l: fw.get(l, 0))
-    centre = comm[pivot]
-    init = {}
-    for c, m in members.items():
-        known = [prev[l] for l in m if l in prev]
-        init[c] = np.mean(known, 0) if known else rnd.uniform(-1, 1, 2)
-    init[centre] = np.zeros(2)
-    cpos = nx.spring_layout(CG, pos=init, fixed=[centre] if len(members) > 1 else None, weight='weight',
-                            seed=7, iterations=300, k=1.0 / np.sqrt(max(len(members), 1)))
-    cpos = {c: np.array(p, dtype=float) for c, p in cpos.items()}
-    # scale so typical neighbours sit about one gap apart, then enforce the minimum gap
-    # scale so the typical cluster sits right at the minimum gap from its nearest neighbour
-    cs = list(cpos)
-    if len(cs) > 1:
-        ratios = []
-        for a in cs:
-            ratios.append(min(np.hypot(*(cpos[b] - cpos[a])) / ((rad[a] + rad[b]) * GAP_K + GAP_MIN)
-                              for b in cs if b != a))
-        sc = 1 / max(float(np.median(ratios)), 1e-6)
-        for c in cpos:
-            cpos[c] = cpos[c] * sc
-        # weakly linked clusters drift far in the spring layout: pull stragglers in to the main disc
-        dist = {c: np.hypot(*(cpos[c] - cpos[centre])) for c in cs}
-        lim = float(np.percentile(list(dist.values()), 90)) * 1.15
-        for c in cs:
-            if dist[c] > lim:
-                cpos[c] = cpos[centre] + (cpos[c] - cpos[centre]) * lim / dist[c]
-    for _ in range(500):
-        moved = False
-        for i in range(len(cs)):
-            for j in range(i + 1, len(cs)):
-                a, b = cs[i], cs[j]
-                d = cpos[b] - cpos[a]
-                L = np.hypot(*d)
-                if L < 1e-6:
-                    d, L = rnd.normal(0, 1, 2), 1e-6
-                need = (rad[a] + rad[b]) * GAP_K + GAP_MIN
-                if L < need:
-                    push = d / max(L, 1e-6) * (need - L) / 2
-                    if a != centre:
-                        cpos[a] -= push
-                    if b != centre:
-                        cpos[b] += push
-                    moved = True
-        if not moved:
-            break
-    # sunflower inside each cluster: hub in the middle, best connected next
-    pos = {}
+    rank = lambda l: (-indeg[l], -fw.get(l, 0), l.lower())
+    for c in members:
+        members[c].sort(key=rank)
+    pivot = max(ids, key=lambda l: (fw.get(l, 0), l.lower()))
+    core = comm[pivot]
+    link = defaultdict(int)  # follows between clusters
+    for x, y in edges:
+        if comm[x] != comm[y]:
+            link[comm[x], comm[y]] += 1
+            link[comm[y], comm[x]] += 1
+    # order clusters from the core outwards: next is the one most linked to everything placed
+    placed, order, left = {core}, [], set(members) - {core}
+    while left:
+        nxt = max(left, key=lambda c: (sum(link[c, p] for p in placed), len(members[c]), -c))
+        order.append(nxt)
+        placed.add(nxt)
+        left.discard(nxt)
+    arms = [[] for _ in range(ARMS)]
+    for c in order:  # each cluster goes on the arm with the fewest systems so far
+        arm = min(arms, key=lambda a: sum(len(members[x]) for x in a))
+        arm.append(c)
+    pos = {pivot: (0.0, 0.0, 0.0)}
+    # bulge: the core cluster on a sunflower around the centre
     golden = np.pi * (3 - np.sqrt(5))
-    for c, m in members.items():
-        m = sorted(m, key=lambda l: (-indeg[l], -fw.get(l, 0), l.lower()))
-        for i, l in enumerate(m):
-            r = np.sqrt(i) * .95
-            pos[l] = cpos[c] + np.array([np.cos(i * golden), np.sin(i * golden)]) * r
-    return homogenize(ids, pos, pivot)
-
-
-def homogenize(ids, pos, pivot):
-    # Even out the density: every system gets one slot on a sunflower disc (equal area per
-    # slot, no clumps, no voids), the most-followed developer in the centre slot. Systems are
-    # matched to the slot nearest their clustered position, so clusters stay together as
-    # patches of the disc while the whole galaxy has one uniform density.
-    from scipy.optimize import linear_sum_assignment
-    rest = [l for l in ids if l != pivot]
-    n = len(ids)
-    golden = np.pi * (3 - np.sqrt(5))
-    i = np.arange(1, n)
-    slots = np.stack([np.sqrt((i + .5) / n) * np.cos(i * golden), np.sqrt((i + .5) / n) * np.sin(i * golden)], 1)
-    src = np.array([pos[l] - pos[pivot] for l in rest])
-    src = src / (np.sqrt((src ** 2).sum(1).mean()) or 1) * np.sqrt(.5)  # same spread as the disc
-    out = {pivot: (0.0, 0.0)}
-    if len(rest) <= 4000:
-        cost = ((src[:, None, :] - slots[None, :, :]) ** 2).sum(2)
-        r, c = linear_sum_assignment(cost)
-        for a, b in zip(r, c):
-            out[rest[a]] = (round(float(slots[b][0]), 4), round(float(slots[b][1]), 4))
-    else:  # too big to match exactly: keep each system's direction, even out the radius by rank
-        order = np.argsort(np.hypot(src[:, 0], src[:, 1]))
-        for k, a in enumerate(order):
-            ang = np.arctan2(src[a][1], src[a][0])
-            rr = np.sqrt((k + 1.5) / n)
-            out[rest[a]] = (round(float(rr * np.cos(ang)), 4), round(float(rr * np.sin(ang)), 4))
-    return out
+    bul = [l for l in members[core] if l != pivot]
+    for i, l in enumerate(bul):
+        r = BULGE * np.sqrt((i + 1) / (len(bul) + 1))
+        th = (i + 1) * golden
+        pos[l] = (r * np.cos(th), r * np.sin(th), _gauss('z:' + l) * .04 * (1 - r / BULGE * .6))
+    k = WIND * np.pi / np.log(1 / BULGE)
+    for ai, arm in enumerate(arms):
+        run = []
+        for c in arm:  # hub in the middle of its run, the rest alternating outwards from it
+            m = members[c]
+            mid = [None] * len(m)
+            for i, l in enumerate(m):
+                mid[(len(m) - 1) // 2 + (i + 1) // 2 * (1 if i % 2 else -1)] = l
+            run += mid
+        M = len(run)
+        for j, l in enumerate(run):
+            t = (j + .5) / M
+            r = BULGE + (1 - BULGE) * t
+            w = .03 + .07 * t  # arms widen towards the rim
+            r2 = max(BULGE * .8, r + _gauss('r:' + l) * w * .5)
+            th = ai * 2 * np.pi / ARMS + k * np.log(r2 / BULGE) + _gauss('a:' + l) * w / r2
+            pos[l] = (r2 * np.cos(th), r2 * np.sin(th), _gauss('z:' + l) * .025 * (1 - .6 * t))
+    R = max(np.hypot(p[0], p[1]) for p in pos.values()) or 1
+    return {l: tuple(round(float(v / R), 4) for v in pos[l]) for l in ids}
 
 
 def build(accounts, repos, low):
@@ -507,8 +470,8 @@ def build(accounts, repos, low):
         o = out[l]
         o['depth'] = depth.get(l, 9)
         o['c'] = comm[l]
-        o['x'], o['y'] = pos[l]
-        PREV[l] = pos[l]
+        o['x'], o['y'], o['z'] = pos[l]
+        PREV[l] = pos[l][:2]
     print('%d repos, %d accounts' % (len(repos), len(out)), flush=True)
     with open(OUT + '.tmp', 'w') as f:
         json.dump({'root': ROOT, 'built': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),

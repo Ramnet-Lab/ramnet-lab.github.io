@@ -28,5 +28,6 @@ Systems beyond the snapshot are "uncharted" and load live from the GitHub API wh
 
 - Clusters are Louvain communities of the follow graph. Any cluster over 40 developers is split again; any under 3 joins the cluster it shares the most follows with.
 - A cluster's hub is its member with the most followers inside the galaxy. The hub sits in the middle and members spiral out in sunflower order, best connected first.
-- The galaxy then has one even density: every system gets a slot on a sunflower disc (equal area per slot), the most-followed developer in the centre, and each system takes the slot nearest its clustered position. Clusters stay together as patches of the disc, with no clumps and no voids.
-- The map is static: no orbital rotation. Stars shrink to fit the space around them at the current zoom; zoom in to see them full size.
+- The galaxy is a spiral. The most-followed developer is the core and their cluster fills the bulge. Every other cluster takes a run of one of four arms: the clusters most linked to what is already placed sit nearest the core, and each goes on the arm with the fewest systems so far, so arms stay even. A cluster's hub sits in the middle of its run.
+- Each system's spread across the arm and the disc's thickness comes from a fixed per-developer offset, so systems keep their place as the galaxy grows. The disc is drawn tilted, like a galaxy seen at an angle.
+- The map is rendered with three.js (WebGL) with bloom, so it stays smooth at tens of thousands of systems. It is static: no rotation. Links between mutual followers show faintly; hover or select a system to see all its links.
