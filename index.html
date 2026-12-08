@@ -744,7 +744,7 @@ const curId=()=>sysName.startsWith('acct:')?sysName.slice(5):sysName==='home'?RO
 const nodeName=n=>n.sp?getSys(n.k).name:n.id===ROOTL?'Ramnet Lab':'@'+n.l;
 const isLocked=k=>k==='home'||SCANNED.has(k);
 function galLbl(){const m=GN.filter(n=>n.k!=='home'&&SCANNED.has(n.k)).length;galLb.textContent=GN.length?GN.length+' systems charted · '+m+' signatures locked · drag to pan, ⌘ or Ctrl + scroll to zoom, click a system':'Charting the galaxy…'}
-const COMC=['255,154,60','185,166,255','90,230,200','255,120,150','120,190,255','240,220,110','160,240,120','255,170,220','140,150,255','220,140,90','110,220,240','250,200,160'];let GC=[],GMUT=new Set(),GLABZ=1.8,GZMAX=7,GNNM=.05,GVER=0,GMOV=false;const GTC=.62,GTS=.78,GROT=reduce?0:2*Math.PI/240;let GNM=null;
+const COMC=['255,154,60','185,166,255','90,230,200','255,120,150','120,190,255','240,220,110','160,240,120','255,170,220','140,150,255','220,140,90','110,220,240','250,200,160'];let GC=[],GMUT=new Set(),GLABZ=1.8,GZMAX=7,GNNM=.05,GVER=0,GMOV=false;const GTC=.62,GTS=.78,GROT=reduce?0:2*Math.PI/600;let GNM=null;
 const gTops=n=>n.sp?(n.id==='stars'?(DATA.stars||[]).map(p=>({n:p.n,lang:p.t[0]})):[]):(n.a.top||[]).map(f=>GRAPH.repos[f]).filter(Boolean);
 const gCol=n=>{const C=n.bh?'255,170,90':getSys(n.k).sun[4],f=VISITED.has(n.id)?1.25:isLocked(n.k)?1:.8;return C.split(',').map(q=>Math.min(1,q/255*f))};
 function layoutGalaxy(){const A=GRAPH.accounts,ids=Object.keys(A),ix={},pre=ids.every(l=>typeof A[l].x==='number');
