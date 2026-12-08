@@ -788,7 +788,7 @@ let galLast=0;function drawGal(){if(GW<2)return;const t=performance.now()/1000;i
   if(!reduce){const u=(t*.25+e*.137)%1;c.fillStyle='rgba(225,215,255,.95)';c.beginPath();c.arc(x1+(x2-x1)*u,y1+(y2-y1)*u,1.7,0,7);c.fill()}}
  if(gc.z<GLABZ){c.font='600 13px Inter,sans-serif';c.textAlign='center';for(const o of GC.slice(0,8)){const[x,y]=G(o),lb='@'+o.hub.l+' cluster · '+o.n;c.lineWidth=3;c.strokeStyle='#02040a';c.strokeText(lb,x,y-Math.max(30,o.r*Z*1.1));c.fillStyle='rgba('+o.col+',.6)';c.fillText(lb,x,y-Math.max(30,o.r*Z*1.1))}c.textAlign='left';c.lineWidth=1}
  c.font='500 12px Inter,sans-serif';
- for(const n of GN){const[x,y]=G(n);n.sx=x;n.sy=y;if(x<-120||y<-120||x>GW+120||y>GHt+120)continue;const bk=n.born===undefined?1:Math.min(1,(t-n.born)/2);if(bk>=1)n.born=undefined;const C=n.bh?[0,0,0,0,'255,170,90']:getSys(n.k).sun,R=Math.min(n.r*1.3*zs*(GN.length>200?.75:1),Math.max(1.2,n.nn*Z*.45))*bk+.01,cap=Math.max(R*1.5,n.nn*Z*1.1),vis=VISITED.has(n.id),lk=isLocked(n.k),focus=hotN(n);n.sr=R;if(bk<1){c.strokeStyle='rgba(255,226,196,'+(1-bk)+')';c.lineWidth=1.5;c.beginPath();c.arc(x,y,8+bk*30,0,7);c.stroke();c.lineWidth=1}
+ for(const n of GN){const[x,y]=G(n);n.sx=x;n.sy=y;if(x<-120||y<-120||x>GW+120||y>GHt+120)continue;const bk=n.born===undefined?1:Math.min(1,(t-n.born)/2);if(bk>=1)n.born=undefined;const C=n.bh?[0,0,0,0,'255,170,90']:getSys(n.k).sun,R=Math.min(n.r*1.3*zs*(GN.length>200?.75:1),Math.max(1,n.nn*Z*.2))*bk+.01,cap=Math.max(R*1.4,n.nn*Z*.5),vis=VISITED.has(n.id),lk=isLocked(n.k),focus=hotN(n);n.sr=R;if(bk<1){c.strokeStyle='rgba(255,226,196,'+(1-bk)+')';c.lineWidth=1.5;c.beginPath();c.arc(x,y,8+bk*30,0,7);c.stroke();c.lineWidth=1}
   const br=n.br===undefined?.7:n.br,bf=.3+.7*br;if(R<3&&!focus){c.fillStyle='rgba('+C[4]+','+(vis?.6:lk?.45:.25)*bf*1.3+')';c.beginPath();c.arc(x,y,Math.min(R*2,cap),0,7);c.fill()}else{const GR=Math.min(R*(2.2+1.8*br),cap),g=c.createRadialGradient(x,y,0,x,y,GR);g.addColorStop(0,'rgba('+C[4]+','+Math.min(1,(vis?.95:lk?.7:.42)*bf*1.25)+')');g.addColorStop(1,'rgba('+C[4]+',0)');c.fillStyle=g;c.beginPath();c.arc(x,y,GR,0,7);c.fill()}
   c.fillStyle=n.bh?'#000':'rgba(255,255,255,'+(.45+.55*br)+')';c.beginPath();c.arc(x,y,Math.max(1.6,R*.7),0,7);c.fill();if(n.bh){c.strokeStyle='rgba(255,205,150,'+(.4+.6*br)+')';c.lineWidth=1.3;c.beginPath();c.arc(x,y,Math.max(2,R*.75),0,7);c.stroke();c.lineWidth=1}
   const tops=n.sp?(n.id==='stars'?(DATA.stars||[]).map(p=>({n:p.n,lang:p.t[0]})):[]):(n.a.top||[]).map(f=>GRAPH.repos[f]).filter(Boolean);
@@ -799,7 +799,7 @@ let galLast=0;function drawGal(){if(GW<2)return;const t=performance.now()/1000;i
   if(n.id===cur||n===gSel){const RR=R*1.9+6+(n.id===cur&&!reduce?Math.sin(t*4)*1.5:0),cc=7;c.strokeStyle=n.id===cur?'#ffe2c4':'#b9a6ff';c.lineWidth=1.5;c.beginPath();for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){c.moveTo(x+sx*RR,y+sy*(RR-cc));c.lineTo(x+sx*RR,y+sy*RR);c.lineTo(x+sx*(RR-cc),y+sy*RR)}c.stroke();c.lineWidth=1}
   if(n.id===ROOTL||n.sp||gc.z>GLABZ||n.rank<(gc.z<GLABZ/2?10:24)||((n.a.depth||0)===1&&gc.z>GLABZ/2)||focus){const lb=nodeName(n),lx=x+R*1.2+6;c.lineWidth=3;c.strokeStyle='#02040a';c.strokeText(lb,lx,y+4);c.fillStyle=focus?'#ffe2c4':'rgba('+am+',.88)';c.fillText(lb,lx,y+4);
    if(gc.z>1.4&&n.k!=='home'){const fq=lk?fmtF(sig(n.k).c):'signature unknown';c.strokeText(fq,lx,y+18);c.fillStyle=lk?'rgba(185,166,255,.9)':'rgba(160,155,180,.55)';c.fillText(fq,lx,y+18)}c.lineWidth=1}}}
-let GPIV=null,GRM=.5;const GSPIN=reduce?0:2*Math.PI/360;
+let GPIV=null,GRM=.5;const GSPIN=0;
 // each system orbits the most-followed account on its own circle; closer in turns a little faster
 function gRot(x,y,t){if(!GPIV||!GSPIN)return[x,y];const dx=x-GPIV.x,dy=y-GPIV.y,r=Math.hypot(dx,dy),a=t*GSPIN*Math.pow(GRM/Math.max(r,.04),.35),c=Math.cos(a),s2=Math.sin(a);return[GPIV.x+dx*c-dy*s2,GPIV.y+dx*s2+dy*c]}
 // nested orbits: cluster members orbit their cluster's hub, hubs orbit the most-followed developer; systems outside a cluster orbit their best-connected neighbour
@@ -807,8 +807,7 @@ let GORD=[];const gRk=n=>n===GPIV?-1:n.id==='stars'?1e9:n.id==='follows'?1e9+1:n
 function gTree(){const nb=new Map(GN.map(n=>[n,[]]));for(const[i,j]of GE){nb.get(GN[i]).push(GN[j]);nb.get(GN[j]).push(GN[i])}
  for(const n of GN){n.par=null;n.kids=0;n.lv=undefined;if(n===GPIV)continue;if(n.cl){n.par=n.cl.hub===n?GPIV:n.cl.hub;continue}let best=null;for(const m of nb.get(n))if(gRk(m)<gRk(n)&&(!best||gRk(m)<gRk(best)))best=m;n.par=best||GPIV}
  const lv=n=>n.lv!==undefined?n.lv:(n.lv=n.par?lv(n.par)+1:0);for(const n of GN){lv(n);if(n.par)n.par.kids++}GORD=[...GN].sort((a,b)=>a.lv-b.lv)}
-function gWorld(t){for(const n of GORD){const[qx,qy]=gPos(n,t),p=n.par;if(!p){n.wx=qx;n.wy=qy;continue}if(p===GPIV){[n.wx,n.wy]=gRot(qx,qy,t);continue}
-  const[px,py]=gPos(p,t),dx=qx-px,dy=qy-py,d=Math.hypot(dx,dy),a=GSPIN?t*GSPIN*1.6*Math.pow(.08/Math.max(d,.015),.4):0,c=Math.cos(a),s2=Math.sin(a);n.wx=p.wx+dx*c-dy*s2;n.wy=p.wy+dx*s2+dy*c}
+function gWorld(t){for(const n of GN)[n.wx,n.wy]=gPos(n,t);
  for(const o of GC){let x=0,y=0;for(const n of o.ns){x+=n.wx;y+=n.wy}o.wx=x/o.ns.length;o.wy=y/o.ns.length}}
 function gPos(n,t){if(n.ft===undefined)return[n.x,n.y];const k=Math.min(1,(t-n.ft)/2.5),e=k*k*(3-2*k);if(k>=1)n.ft=undefined;return[n.fx+(n.x-n.fx)*e,n.fy+(n.y-n.fy)*e]}
 function galPick(x,y){let best=null,bd=18;for(const n of GN){if(n.sx===undefined)continue;const d=Math.hypot(n.sx-x,n.sy-y)-(n.sr||0);if(d<bd){bd=d;best=n}}return best}

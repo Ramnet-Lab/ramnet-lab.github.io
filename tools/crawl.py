@@ -438,10 +438,35 @@ def layout(ids, edges, comm, root, prev, nbr, fw):
         for i, l in enumerate(m):
             r = np.sqrt(i) * .95
             pos[l] = cpos[c] + np.array([np.cos(i * golden), np.sin(i * golden)]) * r
-    o = pos[pivot].copy()
-    allp = np.array([pos[l] - o for l in ids])
-    R = np.abs(allp).max() or 1
-    return {l: (round(float((pos[l][0] - o[0]) / R), 4), round(float((pos[l][1] - o[1]) / R), 4)) for l in ids}
+    return homogenize(ids, pos, pivot)
+
+
+def homogenize(ids, pos, pivot):
+    # Even out the density: every system gets one slot on a sunflower disc (equal area per
+    # slot, no clumps, no voids), the most-followed developer in the centre slot. Systems are
+    # matched to the slot nearest their clustered position, so clusters stay together as
+    # patches of the disc while the whole galaxy has one uniform density.
+    from scipy.optimize import linear_sum_assignment
+    rest = [l for l in ids if l != pivot]
+    n = len(ids)
+    golden = np.pi * (3 - np.sqrt(5))
+    i = np.arange(1, n)
+    slots = np.stack([np.sqrt((i + .5) / n) * np.cos(i * golden), np.sqrt((i + .5) / n) * np.sin(i * golden)], 1)
+    src = np.array([pos[l] - pos[pivot] for l in rest])
+    src = src / (np.sqrt((src ** 2).sum(1).mean()) or 1) * np.sqrt(.5)  # same spread as the disc
+    out = {pivot: (0.0, 0.0)}
+    if len(rest) <= 4000:
+        cost = ((src[:, None, :] - slots[None, :, :]) ** 2).sum(2)
+        r, c = linear_sum_assignment(cost)
+        for a, b in zip(r, c):
+            out[rest[a]] = (round(float(slots[b][0]), 4), round(float(slots[b][1]), 4))
+    else:  # too big to match exactly: keep each system's direction, even out the radius by rank
+        order = np.argsort(np.hypot(src[:, 0], src[:, 1]))
+        for k, a in enumerate(order):
+            ang = np.arctan2(src[a][1], src[a][0])
+            rr = np.sqrt((k + 1.5) / n)
+            out[rest[a]] = (round(float(rr * np.cos(ang)), 4), round(float(rr * np.sin(ang)), 4))
+    return out
 
 
 def build(accounts, repos, low):
