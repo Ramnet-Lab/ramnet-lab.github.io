@@ -25,6 +25,7 @@ import hashlib, json, os, random, subprocess, time, urllib.error, urllib.request
 from collections import Counter, defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 
+import networkx as nx
 import numpy as np
 
 ROOT = 'Ramnet-Lab'
@@ -324,68 +325,83 @@ def publish(accounts, low, pool):
 
 
 def communities(ids, nbr):
-    """Label propagation, seeded so the same graph always gives the same answer."""
-    rnd = random.Random(7)
-    lab = {i: i for i in ids}
-    order = list(ids)
-    for _ in range(30):
-        rnd.shuffle(order)
-        moved = 0
-        for i in order:
-            if not nbr[i]:
-                continue
-            c = Counter(lab[j] for j in nbr[i])
-            best = max(c.values())
-            pick = min(l for l, v in c.items() if v == best)
-            if pick != lab[i] and c[lab[i]] < best:
-                lab[i] = pick
-                moved += 1
-        if not moved:
-            break
-    size = Counter(lab.values())
-    rank = {l: k for k, (l, _) in enumerate(size.most_common())}
-    return {i: rank[lab[i]] for i in ids}
+    """Louvain communities, seeded so the same graph always gives the same answer. Numbered by size."""
+    G = nx.Graph()
+    G.add_nodes_from(ids)
+    for l in ids:
+        for t in nbr[l]:
+            G.add_edge(l, t)
+    parts = sorted(nx.community.louvain_communities(G, seed=7, resolution=1.5), key=len, reverse=True)
+    return {l: k for k, part in enumerate(parts) for l in part}
 
 
 def layout(ids, edges, comm, root, prev, nbr):
-    n = len(ids)
-    ix = {l: k for k, l in enumerate(ids)}
+    """Two levels: lay the communities out as discs, then each community's members inside its disc.
+    Systems already on the map seed the layout so it shifts gently from one publish to the next."""
     rnd = np.random.default_rng(11)
-    nc = max(comm.values()) + 1
-    ang = np.array([2 * np.pi * comm[l] / max(nc, 1) * 2.399 for l in ids])
-    rad = np.array([0.3 + 0.5 * min(comm[l], 12) / 12 for l in ids])
-    pos = np.stack([np.cos(ang) * rad, np.sin(ang) * rad], 1) + rnd.normal(0, .05, (n, 2))
-    # systems already on the map keep their place; newcomers start beside a charted neighbour
-    known = [l for l in ids if l in prev]
-    for l in known:
-        pos[ix[l]] = prev[l]
+    members = defaultdict(list)
     for l in ids:
-        if l not in prev:
-            nb = [prev[t] for t in nbr[l] if t in prev]
-            if nb:
-                pos[ix[l]] = np.mean(nb, 0) + rnd.normal(0, .03, 2)
-    pos[ix[root]] = 0
-    E = np.array([[ix[a], ix[b]] for a, b in edges if a in ix and b in ix], dtype=int).reshape(-1, 2)
-    k = 1.0 / np.sqrt(n)
-    temp = 0.1 if len(known) < n * .5 else 0.03
-    for it in range(350):
-        d = pos[:, None, :] - pos[None, :, :]
-        dist2 = (d ** 2).sum(-1) + 1e-4
-        disp = (d * (k * k / dist2)[:, :, None]).sum(1)
-        if len(E):
-            v = pos[E[:, 1]] - pos[E[:, 0]]
-            L = np.sqrt((v ** 2).sum(1)) + 1e-6
-            f = (v * (L / k)[:, None]) * .5
-            np.add.at(disp, E[:, 0], f)
-            np.add.at(disp, E[:, 1], -f)
-        disp -= pos * .02 * n * k  # gentle pull to the centre keeps islands in view
-        ln = np.sqrt((disp ** 2).sum(1)) + 1e-9
-        pos += disp / ln[:, None] * np.minimum(ln, temp)[:, None]
-        pos -= pos[ix[root]]
-        temp = max(temp * .985, .002)
-    R = np.percentile(np.sqrt((pos ** 2).sum(1)), 98) or 1
-    pos = np.clip(pos / R, -1.2, 1.2)
-    return {l: (round(float(pos[ix[l], 0]), 4), round(float(pos[ix[l], 1]), 4)) for l in ids}
+        members[comm[l]].append(l)
+    # community graph, weighted by the follows between them
+    CG = nx.Graph()
+    CG.add_nodes_from(members)
+    for a, b in edges:
+        ca, cb = comm[a], comm[b]
+        if ca != cb:
+            w = CG.get_edge_data(ca, cb, {'weight': 0})['weight']
+            CG.add_edge(ca, cb, weight=w + 1)
+    rad = {c: .1 * np.sqrt(len(m)) for c, m in members.items()}
+    init = {}
+    for c, m in members.items():
+        known = [prev[l] for l in m if l in prev]
+        init[c] = np.mean(known, 0) if known else rnd.uniform(-1, 1, 2)
+    cpos = nx.spring_layout(CG, pos=init, weight='weight', seed=7, iterations=200, k=1.2 / np.sqrt(max(len(members), 1)))
+    cpos = {c: np.array(p, dtype=float) for c, p in cpos.items()}
+    span = max(np.abs(np.array(list(cpos.values()))).max(), 1e-6)
+    total = sum(rad.values())
+    for c in cpos:
+        cpos[c] = cpos[c] / span * total * .9
+    # push overlapping discs apart
+    cs = list(cpos)
+    for _ in range(300):
+        moved = False
+        for i in range(len(cs)):
+            for j in range(i + 1, len(cs)):
+                a, b = cs[i], cs[j]
+                d = cpos[b] - cpos[a]
+                L = np.hypot(*d) or 1e-6
+                need = (rad[a] + rad[b]) * 1.15
+                if L < need:
+                    push = d / L * (need - L) / 2
+                    cpos[a] -= push
+                    cpos[b] += push
+                    moved = True
+        if not moved:
+            break
+    pos = {}
+    for c, m in members.items():
+        sub = nx.Graph()
+        sub.add_nodes_from(m)
+        ms = set(m)
+        for l in m:
+            for t in nbr[l]:
+                if t in ms:
+                    sub.add_edge(l, t)
+        if len(m) == 1:
+            local = {m[0]: np.zeros(2)}
+        else:
+            linit = {l: (np.array(prev[l]) - init[c]) / max(rad[c], 1e-6) if l in prev else rnd.uniform(-1, 1, 2) for l in m}
+            local = nx.spring_layout(sub, pos=linit, seed=7, iterations=80, k=1.6 / np.sqrt(len(m)))
+            arr = np.array(list(local.values()))
+            arr -= arr.mean(0)
+            sc = np.abs(arr).max() or 1
+            local = {l: (np.array(local[l]) - np.array(list(local.values())).mean(0)) / sc for l in m}
+        for l in m:
+            pos[l] = cpos[c] + local[l] * rad[c]
+    o = pos[root].copy()
+    allp = np.array([pos[l] - o for l in ids])
+    R = np.percentile(np.sqrt((allp ** 2).sum(1)), 98) or 1
+    return {l: (round(float((pos[l][0] - o[0]) / R), 4), round(float((pos[l][1] - o[1]) / R), 4)) for l in ids}
 
 
 def build(accounts, repos, low):
