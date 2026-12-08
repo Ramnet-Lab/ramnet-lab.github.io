@@ -324,25 +324,59 @@ def publish(accounts, low, pool):
             print('publish failed: %s' % e, flush=True)
 
 
+# ---- How the galaxy is laid out -------------------------------------------------
+# Clusters: Louvain communities of the follow graph. Clusters bigger than CLUSTER_MAX are
+# split again on their own, clusters smaller than CLUSTER_MIN join the cluster they have the
+# most follow links with. A cluster's hub is its member with the most followers inside the galaxy.
+# Spread: inside a cluster the hub sits in the middle and members spiral out in sunflower
+# order, best connected first, so every star gets the same room. A cluster's radius grows with
+# the square root of its size. Clusters are placed by how strongly they link to each other,
+# the most-followed developer's cluster in the centre, and no two clusters come closer than
+# GAP_K times their combined radii plus GAP_MIN.
+CLUSTER_MAX = 40
+CLUSTER_MIN = 3
+GAP_K = 1.6
+GAP_MIN = 3.0
+
+
 def communities(ids, nbr):
-    """Louvain communities, seeded so the same graph always gives the same answer. Numbered by size."""
     G = nx.Graph()
     G.add_nodes_from(ids)
     for l in ids:
         for t in nbr[l]:
             G.add_edge(l, t)
-    parts = sorted(nx.community.louvain_communities(G, seed=7, resolution=1.5), key=len, reverse=True)
-    return {l: k for k, part in enumerate(parts) for l in part}
+    parts = [set(p) for p in nx.community.louvain_communities(G, seed=7, resolution=1.0)]
+    out, todo = [], parts
+    while todo:  # split anything too big
+        p = todo.pop()
+        if len(p) <= CLUSTER_MAX:
+            out.append(p)
+            continue
+        sub = [set(q) for q in nx.community.louvain_communities(G.subgraph(p), seed=7, resolution=2.0)]
+        if len(sub) < 2:  # cannot split further: cut it into equal slices by follow order
+            ordered = sorted(p, key=lambda l: -G.degree(l))
+            sub = [set(ordered[i::(len(p) + CLUSTER_MAX - 1) // CLUSTER_MAX]) for i in range((len(p) + CLUSTER_MAX - 1) // CLUSTER_MAX)]
+        todo += sub
+    big = [p for p in out if len(p) >= CLUSTER_MIN]
+    small = [p for p in out if len(p) < CLUSTER_MIN]
+    for p in small:  # fold tiny clusters into their best-linked neighbour
+        links = [sum(1 for l in p for t in nbr[l] if t in q) for q in big]
+        if big and max(links) > 0:
+            big[links.index(max(links))] |= p
+        else:
+            big.append(p)
+    big.sort(key=len, reverse=True)
+    return {l: k for k, part in enumerate(big) for l in part}
 
 
-def layout(ids, edges, comm, root, prev, nbr):
-    """Two levels: lay the communities out as discs, then each community's members inside its disc.
-    Systems already on the map seed the layout so it shifts gently from one publish to the next."""
+def layout(ids, edges, comm, root, prev, nbr, fw):
     rnd = np.random.default_rng(11)
     members = defaultdict(list)
     for l in ids:
         members[comm[l]].append(l)
-    # community graph, weighted by the follows between them
+    indeg = Counter(t for _, t in edges)
+    rad = {c: np.sqrt(len(m)) for c, m in members.items()}
+    # cluster graph, weighted by the follows between clusters
     CG = nx.Graph()
     CG.add_nodes_from(members)
     for a, b in edges:
@@ -350,57 +384,63 @@ def layout(ids, edges, comm, root, prev, nbr):
         if ca != cb:
             w = CG.get_edge_data(ca, cb, {'weight': 0})['weight']
             CG.add_edge(ca, cb, weight=w + 1)
-    rad = {c: .1 * np.sqrt(len(m)) for c, m in members.items()}
+    pivot = max(ids, key=lambda l: fw.get(l, 0))
+    centre = comm[pivot]
     init = {}
     for c, m in members.items():
         known = [prev[l] for l in m if l in prev]
         init[c] = np.mean(known, 0) if known else rnd.uniform(-1, 1, 2)
-    cpos = nx.spring_layout(CG, pos=init, weight='weight', seed=7, iterations=200, k=1.2 / np.sqrt(max(len(members), 1)))
+    init[centre] = np.zeros(2)
+    cpos = nx.spring_layout(CG, pos=init, fixed=[centre] if len(members) > 1 else None, weight='weight',
+                            seed=7, iterations=300, k=1.0 / np.sqrt(max(len(members), 1)))
     cpos = {c: np.array(p, dtype=float) for c, p in cpos.items()}
-    span = max(np.abs(np.array(list(cpos.values()))).max(), 1e-6)
-    total = sum(rad.values())
-    for c in cpos:
-        cpos[c] = cpos[c] / span * total * .9
-    # push overlapping discs apart
+    # scale so typical neighbours sit about one gap apart, then enforce the minimum gap
+    # scale so the typical cluster sits right at the minimum gap from its nearest neighbour
     cs = list(cpos)
-    for _ in range(300):
+    if len(cs) > 1:
+        ratios = []
+        for a in cs:
+            ratios.append(min(np.hypot(*(cpos[b] - cpos[a])) / ((rad[a] + rad[b]) * GAP_K + GAP_MIN)
+                              for b in cs if b != a))
+        sc = 1 / max(float(np.median(ratios)), 1e-6)
+        for c in cpos:
+            cpos[c] = cpos[c] * sc
+        # weakly linked clusters drift far in the spring layout: pull stragglers in to the main disc
+        dist = {c: np.hypot(*(cpos[c] - cpos[centre])) for c in cs}
+        lim = float(np.percentile(list(dist.values()), 90)) * 1.15
+        for c in cs:
+            if dist[c] > lim:
+                cpos[c] = cpos[centre] + (cpos[c] - cpos[centre]) * lim / dist[c]
+    for _ in range(500):
         moved = False
         for i in range(len(cs)):
             for j in range(i + 1, len(cs)):
                 a, b = cs[i], cs[j]
                 d = cpos[b] - cpos[a]
-                L = np.hypot(*d) or 1e-6
-                need = (rad[a] + rad[b]) * 1.15
+                L = np.hypot(*d)
+                if L < 1e-6:
+                    d, L = rnd.normal(0, 1, 2), 1e-6
+                need = (rad[a] + rad[b]) * GAP_K + GAP_MIN
                 if L < need:
-                    push = d / L * (need - L) / 2
-                    cpos[a] -= push
-                    cpos[b] += push
+                    push = d / max(L, 1e-6) * (need - L) / 2
+                    if a != centre:
+                        cpos[a] -= push
+                    if b != centre:
+                        cpos[b] += push
                     moved = True
         if not moved:
             break
+    # sunflower inside each cluster: hub in the middle, best connected next
     pos = {}
+    golden = np.pi * (3 - np.sqrt(5))
     for c, m in members.items():
-        sub = nx.Graph()
-        sub.add_nodes_from(m)
-        ms = set(m)
-        for l in m:
-            for t in nbr[l]:
-                if t in ms:
-                    sub.add_edge(l, t)
-        if len(m) == 1:
-            local = {m[0]: np.zeros(2)}
-        else:
-            linit = {l: (np.array(prev[l]) - init[c]) / max(rad[c], 1e-6) if l in prev else rnd.uniform(-1, 1, 2) for l in m}
-            local = nx.spring_layout(sub, pos=linit, seed=7, iterations=80, k=1.6 / np.sqrt(len(m)))
-            arr = np.array(list(local.values()))
-            arr -= arr.mean(0)
-            sc = np.abs(arr).max() or 1
-            local = {l: (np.array(local[l]) - np.array(list(local.values())).mean(0)) / sc for l in m}
-        for l in m:
-            pos[l] = cpos[c] + local[l] * rad[c]
-    o = pos[root].copy()
+        m = sorted(m, key=lambda l: (-indeg[l], -fw.get(l, 0), l.lower()))
+        for i, l in enumerate(m):
+            r = np.sqrt(i) * .95
+            pos[l] = cpos[c] + np.array([np.cos(i * golden), np.sin(i * golden)]) * r
+    o = pos[pivot].copy()
     allp = np.array([pos[l] - o for l in ids])
-    R = np.percentile(np.sqrt((allp ** 2).sum(1)), 98) or 1
+    R = np.abs(allp).max() or 1
     return {l: (round(float((pos[l][0] - o[0]) / R), 4), round(float((pos[l][1] - o[1]) / R), 4)) for l in ids}
 
 
@@ -437,7 +477,7 @@ def build(accounts, repos, low):
                 dq.append(t)
     comm = communities(ids, nbr)
     print('laying out %d systems, %d links, %d communities' % (len(ids), len(edges), len(set(comm.values()))), flush=True)
-    pos = layout(ids, edges, comm, ROOT, PREV, nbr)
+    pos = layout(ids, edges, comm, ROOT, PREV, nbr, {l: a.get('fw', 0) for l, a in accounts.items()})
     for l in ids:
         o = out[l]
         o['depth'] = depth.get(l, 9)

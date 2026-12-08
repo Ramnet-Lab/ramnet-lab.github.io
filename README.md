@@ -23,3 +23,10 @@ The graph is a snapshot in `graph.json`, built by hand so visitors make no extra
 The galaxy also grows on its own: a launchd agent (`~/Library/LaunchAgents/io.github.ramnet-lab.galaxy.plist`) checks every 15 minutes and, unless a crawl is already running, starts `tools/grow.sh`. Each run charts 200 more accounts and publishes after every round of about 40, leaves 1,500 API calls an hour free for everything else. Log: `~/Library/Logs/ramnet-galaxy.log`. Stop it with `launchctl bootout gui/$(id -u)/io.github.ramnet-lab.galaxy`.
 
 Systems beyond the snapshot are "uncharted" and load live from the GitHub API when entered.
+
+### How clusters form and spread
+
+- Clusters are Louvain communities of the follow graph. Any cluster over 40 developers is split again; any under 3 joins the cluster it shares the most follows with.
+- A cluster's hub is its member with the most followers inside the galaxy. The hub sits in the middle and members spiral out in sunflower order, best connected first.
+- A cluster's radius grows with the square root of its size. Clusters are placed by how strongly they link, with the most-followed developer's cluster at the centre, and no two clusters come closer than 1.6 times their combined radii plus a margin.
+- On the map, stars shrink to fit the space around them at the current zoom, so clusters stay separate; zoom in to see them full size.
