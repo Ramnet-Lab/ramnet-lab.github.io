@@ -145,9 +145,6 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 .v3s{position:absolute;inset:0;cursor:pointer;touch-action:pan-y;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(3vw,16px)}
 .v3s[hidden]{display:none}
 .v3s span{background:var(--panel);border:1px solid rgba(255,154,60,.5);color:#ffe2c4;padding:8px 18px;font:500 14px Inter,sans-serif;pointer-events:none}
-.v3c{display:none;margin:.5em 0 0;font-size:13px;color:var(--dim)}
-.v3c a{color:var(--hot);pointer-events:auto}
-.sim.v3 .v3c{display:block}
 .sim.v3 .ctl>:not(#v3b),.sim.v3 #whs>*,.sim.v3 .log,.sim.v3 .hudline,.sim.v3 #st{display:none}
 .sim.v3 .panel{left:auto;right:max(4vw,16px)}
 </style>
@@ -157,7 +154,7 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 <div class="scan" id="scanner" hidden role="dialog" aria-modal="true" aria-labelledby="scanT"><div class="scan-in"><h3 id="scanT">Spectrum scan</h3><p class="scan-sub"></p><div class="scan-ref"><canvas id="sigref" aria-hidden="true"></canvas><span>Target signature: three emission lines with this spacing</span></div><canvas id="spec" aria-label="Live spectrum with tuner markers"></canvas><input id="tune" type="range" min="0" max="1000" step="0.5" aria-label="Tuner frequency"><div class="scan-row"><span id="freq"></span><div class="lockm" aria-hidden="true"><i></i></div><button id="scanX" type="button">Abort</button></div></div></div>
 <section class="sim" aria-label="Black hole simulation of projects">
   <div class="stage"><canvas id="c" aria-label="Planets orbiting a black hole. Each planet is a project; select one to read about it."></canvas><div class="vig"></div><div class="toast" id="toast" role="status"></div></div>
-  <div class="head"><h1>Ramnet Lab</h1><p>Eight projects in orbit around one black hole. Tap a planet to read about it. Drag empty space to move the system, hold ⌘ or Ctrl and scroll to zoom, and double-click empty space to orbit the camera. Drag a planet or ship to throw it; double-click one to lock its orbit. Click a ship to track it; press S to scan.</p><div class="hudline" id="hudline"></div><p class="v3c">3D view: <a href="https://github.com/ghzgod/ramnets-universe" target="_blank" rel="noopener">Ramnets Universe</a> by ghzgod · <a href="/universe/CREDITS.md" target="_blank" rel="noopener">credits</a></p></div>
+  <div class="head"><h1>Ramnet Lab</h1><p>Eight projects in orbit around one black hole. Tap a planet to read about it. Drag empty space to move the system, hold ⌘ or Ctrl and scroll to zoom, and double-click empty space to orbit the camera. Drag a planet or ship to throw it; double-click one to lock its orbit. Click a ship to track it; press S to scan.</p><div class="hudline" id="hudline"></div></div>
   <div class="ctl"><button id="play" type="button">Pause</button><label class="speed" for="spd">Time <input id="spd" type="range" min="0.25" max="4" step="0.25" value="1"><span id="spdv">1×</span></label><button id="snd" type="button" aria-pressed="true">Sound on</button><button id="scan" type="button">Scan</button><span id="whs" style="display:contents"></span><button id="reset" type="button">Reset</button><button id="v3b" type="button" hidden>3D view</button></div>
   <article class="panel" id="panel" aria-live="polite"></article>
   <aside class="log" aria-label="Combat log"><h3>Combat log</h3><div class="score" id="score"></div><ul id="logl"></ul></aside>
@@ -1026,8 +1023,8 @@ async function liveRepos(){try{const gh='https://api.github.com/',r=await fetch(
    const b=await fetch(gh+'repos/Ramnet-Lab/'+x.name+'/branches?per_page=100');if(b.ok){const names=(await b.json()).map(y=>String(y.name));if(names.length)np.b=names}
    spawn(np,true);HOME.push(np);if(sysName==='home'){P.push(np);toast(np.n+' entered orbit')}}
   buildStations();render()}catch(e){}}
-// 3D view: "Ramnets Universe" by ghzgod (github.com/ghzgod/ramnets-universe), a WebGPU Kerr black hole
-// you can fly around, shown in this top section only. /universe/ is our build of his repo (see README).
+// 3D view: "Ramnets Universe", a WebGPU Kerr black hole you can fly around, shown in this top section
+// only. /universe/ is a build of it; the README says where its source lives and holds its credits.
 // It runs in an iframe, so its full-window engine, keys, pointer lock and audio stay inside this viewport.
 // While it shows, the 2D sim here is paused. Its ?embed=1 mode leaves the mouse wheel alone, so the wheel
 // scrolls this page through the view. On touch screens a swipe belongs to the view, so until the visitor
