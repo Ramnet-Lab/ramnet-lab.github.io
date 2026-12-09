@@ -1,4 +1,4 @@
-import{t as e}from"./icons-DjZ4ImhR.js";var t=`
+import{t as e}from"./icons-BWWGmffZ.js";var t=`
 .ru-fall { position: absolute; inset: 0; background: #000; color: #f2f1ee; padding: 72px 120px; overflow: auto; font-family: 'Barlow', sans-serif;
 	--ink: #f2f1ee; --ink2: rgba(242,241,238,.62); --ink3: rgba(242,241,238,.38); --hair: rgba(255,255,255,.14); }
 .ru-fall * { box-sizing: border-box; margin: 0; padding: 0; }
