@@ -109,6 +109,11 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 .stage{background:#06050c}
 .v3m{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#ffe2c4;font:500 15px Inter,sans-serif;pointer-events:none}
 .v3m[hidden]{display:none}
+/* the head over the view: a soft dark scrim fading out from the top-left corner, so the title reads over the bright
+   cockpit cabin as well as over dark space; it sits inside .head, so it fades with it (opening, screen zoom) */
+@media(min-width:601px){.head{isolation:isolate;text-shadow:0 1px 2px rgba(4,3,10,.75),0 0 18px rgba(4,3,10,.55)}
+.head::before{content:'';position:absolute;z-index:-1;left:calc(-1*max(4vw,16px));top:calc(-1*max(3vw,16px));width:calc(100% + max(4vw,16px) + 14em);height:calc(100% + max(3vw,16px) + 7em);pointer-events:none;background:radial-gradient(farthest-side at 0 0,rgba(4,3,10,.8),rgba(4,3,10,.68) 50%,rgba(4,3,10,.34) 76%,transparent)}
+.head p{color:#c9c4dc}}
 .sim .head,.sim .ctl{transition:opacity .5s}
 .sim.opening .v3m,.sim.opening .v3s span{visibility:hidden}
 @media(min-width:601px){.sim.zoom .head,.sim.zoom .ctl{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s,visibility 0s .4s}}
