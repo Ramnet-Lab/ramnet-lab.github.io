@@ -91,6 +91,21 @@ def get(path):
                 print('  rate limit hit, sleeping %d min' % (wait // 60 + 1), flush=True)
                 time.sleep(max(wait, 5))
                 continue
+            if e.code in (403, 429) and e.headers.get('Retry-After'):
+                wait = int(e.headers.get('Retry-After')) + 1
+                print('  secondary rate limit, sleeping %d s' % wait, flush=True)
+                time.sleep(wait)
+                continue
+            if e.code == 403:
+                try:
+                    msg = json.load(e).get('message', '')
+                except (ValueError, OSError, AttributeError):
+                    msg = ''
+                if 'rate limit' not in msg.lower():
+                    # a permanent refusal for this one path, such as "Repository access
+                    # blocked" (a repo GitHub took down): treat it as not there
+                    print('  %s: 403 %s, skipped' % (path.split('?')[0], msg or 'Forbidden'), flush=True)
+                    return None
             if e.code in (403, 429, 500, 502, 503) and attempt < 5:
                 time.sleep(15 * (attempt + 1))
                 continue
@@ -252,7 +267,12 @@ def branches(full):
     def f():
         b = get('repos/%s/branches?per_page=100' % full) or []
         return [x['name'] for x in b]
-    return full, cached('br', full.lower(), f)
+    try:
+        return full, cached('br', full.lower(), f)
+    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+        # one bad repo must not stop the round: no moons for it this time, retried next run
+        print('  branches of %s failed (%s), skipped' % (full, e), flush=True)
+        return full, []
 
 
 def crawl():
