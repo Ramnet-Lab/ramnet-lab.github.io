@@ -111,11 +111,12 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 .v3m[hidden]{display:none}
 .sim .head,.sim .ctl{transition:opacity .5s}
 .sim.opening .v3m,.sim.opening .v3s span{visibility:hidden}
+@media(min-width:601px){.sim.zoom .head,.sim.zoom .ctl{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s,visibility 0s .4s}}
 @media(min-width:601px){.sim.opening .head,.sim.opening .ctl{opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}}
 .v3k{position:absolute;right:max(4vw,16px);bottom:max(3vw,16px);z-index:2;border-radius:0;border:1px solid rgba(255,154,60,.4);background:rgba(10,8,18,.7);color:#ffe2c4;font:600 14px Sora,Inter,sans-serif;letter-spacing:.06em;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
 .v3k:hover{background:rgba(255,154,60,.18);border-color:#ff9a3c}
 .v3k[hidden]{display:none}
-@media(prefers-reduced-motion:reduce){.sim .head,.sim .ctl,.sim.opening .head,.sim.opening .ctl{transition:none}}
+@media(prefers-reduced-motion:reduce){.sim .head,.sim .ctl,.sim.opening .head,.sim.opening .ctl,.sim.zoom .head,.sim.zoom .ctl{transition:none}}
 @media(min-width:601px){.v3m{place-items:end start;text-align:left;padding:0 0 max(3vw,16px) max(4vw,16px)}.v3m span{max-width:min(26em,calc(100vw - 480px))}}
 </style>
 </head>
@@ -229,7 +230,7 @@ function sysText(){const home=sysName==='home',l=home?ROOTL:sysName.slice(5),a=a
 let v3pend=null;
 function travel(k){simEl.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});if(k===sysName)return;
  const m=k==='home'?{type:'ramnet:home'}:{type:'ramnet:travel',login:k.slice(5)};if(!v3f){toast(v3ok?'The 3D view is still starting':'The 3D view needs WebGPU');if(v3ok)v3pend=m;return}
- if(!v3ready||!v3on||v3op===1){v3pend=m;if(v3op===1)v3post('ramnet:skip');return}v3post(m.type,m.login?{login:m.login}:undefined);toast(k==='home'?'Heading home…':'Entering wormhole to @'+k.slice(5)+'…')}
+ if(!v3ready||!v3on||v3op===1){v3pend=m;if(v3op===1)v3post('ramnet:skip');return}v3zoom(false);v3post(m.type,m.login?{login:m.login}:undefined);toast(k==='home'?'Heading home…':'Entering wormhole to @'+k.slice(5)+'…')}
 let LANES=null,GL=[],GN=[],GE=[],gHover=null,gSel=null,galOn=false,GW=1,GHt=1,gdpr=1,gDrag=null;const gc={x:0,y:0,z:1},galC=document.getElementById('gal'),gx=galC.getContext('2d'),galLb=document.getElementById('gallbl'),galCard=document.getElementById('galcard'),galSel=document.getElementById('galsel');
 const GST=Array.from({length:260},()=>({x:Math.random(),y:Math.random(),b:.15+Math.random()*.5,z:Math.random()<.1?1.6:1}));
 new ResizeObserver(()=>{const b=galC.getBoundingClientRect();gdpr=Math.min(devicePixelRatio||1,2);GW=b.width;GHt=b.height;galC.width=GW*gdpr|0;galC.height=GHt*gdpr|0;galLast=0}).observe(galC);
@@ -368,7 +369,8 @@ async function liveRepos(){try{const gh='https://api.github.com/',r=await fetch(
 // (after ramnet:ready and whenever liveRepos changes the data) and ramnet:graph {built} (a newer graph.json);
 // it sends ramnet:ready (first frame shown), ramnet:nogpu, ramnet:selected {repo, ...} (a planet picked there: we
 // light its station), ramnet:deselected (its holo card closed), ramnet:nav {href} (an in-page link in a holo card),
-// ramnet:arrived {login} (a trip finished; login is null for the home system) and ramnet:prologue {phase}
+// ramnet:arrived {login} (a trip finished; login is null for the home system), ramnet:zoom {on} (a cockpit screen zoom
+// starts or ends: the head text and Home button fade while on) and ramnet:prologue {phase}
 // (the opening: start, dive, done).
 const V3O=location.origin,V3U='/universe/?embed=1&mode=cockpit',simEl=document.querySelector('.sim'),stageEl=document.querySelector('.stage'),v3m=document.getElementById('v3m'),coarse=matchMedia('(pointer: coarse)').matches;
 let V3TXT='Eight projects in orbit around a spinning black hole that your GPU ray traces live. Each planet is a project and its moons are branches. '+(coarse?'Tap the view to fly, tap a planet for its holo card; tap outside the view to scroll again.':'Hover a planet in the view for a quick look and click it to centre it and open its holo card (O hides the HUD), or fly with the keys (K shows them).');
@@ -380,7 +382,7 @@ function v3post(type,x){if(v3f&&v3f.contentWindow)v3f.contentWindow.postMessage(
 function v3msg(t){v3m.innerHTML='<span></span>';v3m.firstChild.textContent=t;v3m.hidden=!t}
 // no 3D view on this browser: say so in the stage, and drop the head's claim that the GPU is drawing
 function v3none(){V3TXT='Eight projects in orbit around a spinning black hole. Each planet is a project and its moons are branches. Pick a station below to read about one.';if(sysName==='home')headP.textContent=V3TXT;v3msg(NOGPU)}
-function v3drop(){v3ok=v3ready=false;v3pend=null;if(v3op===1)v3opening(false);if(v3f){v3f.remove();if(v3s)v3s.remove();v3f=v3s=null}v3none()}
+function v3drop(){v3zoom(false);v3ok=v3ready=false;v3pend=null;if(v3op===1)v3opening(false);if(v3f){v3f.remove();if(v3s)v3s.remove();v3f=v3s=null}v3none()}
 function v3go(){if(!v3ok||v3f||v3req)return;v3req=true;
  fetch(V3U,{method:'HEAD',cache:'no-store'}).then(r=>{if(!r.ok||!v3ok){if(!r.ok)v3msg('The 3D view could not be loaded.');return}
   v3f=document.createElement('iframe');v3f.className='v3f warm';v3f.title='Ramnets Universe: Ramnet Lab in 3D, a spinning black hole you can fly around';
@@ -396,6 +398,8 @@ function v3sync(){const on=!!v3f&&v3ready&&engaged,run=!!v3f&&v3ready&&v3vis&&en
  if(run!==v3run){v3run=run;v3post(run?'ramnet:resume':'ramnet:pause')}
  if(on===v3on)return;v3on=on;if(v3s)v3s.hidden=!on;if(on){v3msg('');if(v3op===null)setTimeout(()=>{if(v3op===null)v3opening(false)},2500);v3flush()}}
 // v3op: null until the view says whether it plays an opening (an older build never does), 1 while it plays, 0 after
+// a cockpit screen zoom (ramnet:zoom {on}): the page's title, blurb and Home button fade out so the screen reads cleanly
+function v3zoom(on){simEl.classList.toggle('zoom',!!on)}
 function v3opening(on){const was=v3op;v3op=on?1:0;simEl.classList.toggle('opening',on);v3k.hidden=!on;clearTimeout(v3opT);
  if(on){v3opT=setTimeout(()=>v3opening(false),90000);return}if(was!==0)v3flush()}
 function v3flush(){if(!v3on||v3op===1)return;if(v3pend){const m=v3pend;v3pend=v3sel=null;v3post(m.type,m.login?{login:m.login}:undefined)}else if(v3sel&&sysName==='home'){v3post('ramnet:select',{repo:v3sel});v3sel=null}}
@@ -410,7 +414,8 @@ homeB.addEventListener('click',e=>{e.stopPropagation();travel('home')});
 addEventListener('message',e=>{if(!v3f||e.source!==v3f.contentWindow||e.origin!==V3O)return;const d=e.data||{};
  if(d.type==='ramnet:ready'){v3ready=true;if(!(engaged&&v3vis))v3post('ramnet:pause');v3info()}else if(d.type==='ramnet:nogpu')v3drop();
  else if(d.type==='ramnet:prologue'){if(d.phase==='start'||d.phase==='dive')v3opening(true);else if(d.phase==='done')v3opening(false)}
- else if(d.type==='ramnet:arrived'){const l=typeof d.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(d.login)?d.login:null,k=l&&l.toLowerCase()!==ROOTL.toLowerCase()?'acct:'+l:'home';
+ else if(d.type==='ramnet:zoom')v3zoom(d.on===true);
+ else if(d.type==='ramnet:arrived'){v3zoom(false);const l=typeof d.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(d.login)?d.login:null,k=l&&l.toLowerCase()!==ROOTL.toLowerCase()?'acct:'+l:'home';
   VISITED.add(k==='home'?ROOTL:l);if(k!==sysName){sysName=k;sysText()}}
  else if(d.type==='ramnet:selected'&&typeof d.repo==='string'){if(sysName!=='home')return;const i=P.findIndex(p=>p.repo===d.repo);if(i>=0){if(i!==sel){sel=i;mapFocus=i}hi=i;render()}else{hi=-1;hiSync()}}
  else if(d.type==='ramnet:deselected'){hi=-1;hiSync()}
