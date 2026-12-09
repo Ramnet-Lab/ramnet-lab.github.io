@@ -377,7 +377,7 @@ async function liveRepos(){try{const gh='https://api.github.com/',r=await fetch(
 // ramnet:arrived {login} (a trip finished; login is null for the home system), ramnet:zoom {on} (a cockpit screen zoom
 // starts or ends: the head text and Home button fade while on) and ramnet:prologue {phase}
 // (the opening: start, dive, done).
-const V3O=location.origin,V3U='/universe/?embed=1&mode=cockpit',simEl=document.querySelector('.sim'),stageEl=document.querySelector('.stage'),v3m=document.getElementById('v3m'),coarse=matchMedia('(pointer: coarse)').matches;
+const V3O=location.origin,V3U='/universe/?embed=1&mode=cockpit&v='+Date.now().toString(36),simEl=document.querySelector('.sim'),stageEl=document.querySelector('.stage'),v3m=document.getElementById('v3m'),coarse=matchMedia('(pointer: coarse)').matches;
 let V3TXT='Eight projects in orbit around a spinning black hole that your GPU ray traces live. Each planet is a project and its moons are branches. '+(coarse?'Tap the view to fly, tap a planet for its holo card; tap outside the view to scroll again.':'Hover a planet in the view for a quick look and click it to centre it and open its holo card (O hides the HUD), or fly with the keys (K shows them).');
 const NOGPU='The 3D view needs WebGPU, which this browser does not offer. Try a recent Chrome, Edge or Safari. The stations and maps below still work.';
 let v3sel=null,engaged=false,v3ok=false,v3ready=false,v3on=false,v3run=false,v3vis=true,v3req=false,v3f=null,v3s=null,v3st='',v3op=null,v3opT=0;
