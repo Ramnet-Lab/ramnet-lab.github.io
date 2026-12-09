@@ -87,9 +87,7 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 .gate{position:fixed;inset:0;z-index:50;background:#020208;cursor:pointer;transition:opacity .6s}
 .gate.off{opacity:0;pointer-events:none}
-.gate canvas{position:absolute;inset:0;width:100%;height:100%}
-.gate .gi{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;transition:opacity .4s}
-.gate.go .gi{opacity:0}
+.gate .gi{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px}
 .gate h1{font-size:clamp(36px,6vw,64px);color:#ece9f5}
 .gate p{margin:12px 0 26px;color:#ff9a3c;font-size:16px}
 .gate button{min-height:56px;padding:0 40px;font:600 20px Sora,Inter,sans-serif;letter-spacing:.06em;color:#ffe2c4;border:1px solid #ff9a3c;background:rgba(255,154,60,.14);border-radius:0;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
@@ -125,13 +123,20 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 .stage{background:#06050c}
 .v3m{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#ffe2c4;font:500 15px Inter,sans-serif;pointer-events:none}
 .v3m[hidden]{display:none}
+.sim .head,.sim .ctl,.sim .panel{transition:opacity .5s}
+.sim.opening .v3m,.sim.opening .v3s span{visibility:hidden}
+@media(min-width:601px){.sim.opening .head,.sim.opening .ctl,.sim.opening .panel{opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}}
+.v3k{position:absolute;right:max(4vw,16px);bottom:max(3vw,16px);z-index:2;border-radius:0;border:1px solid rgba(255,154,60,.4);background:rgba(10,8,18,.7);color:#ffe2c4;font:600 14px Sora,Inter,sans-serif;letter-spacing:.06em;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.v3k:hover{background:rgba(255,154,60,.18);border-color:#ff9a3c}
+.v3k[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.sim .head,.sim .ctl,.sim .panel,.sim.opening .head,.sim.opening .ctl,.sim.opening .panel{transition:none}}
 @media(min-width:601px){.v3m{place-items:end start;text-align:left;padding:0 0 max(3vw,16px) max(4vw,16px)}.v3m span{max-width:min(26em,calc(100vw - 480px))}}
 </style>
 </head>
 <body>
-<div class="gate" id="gate"><canvas id="warp" aria-hidden="true"></canvas><div class="gi"><div><h1>Ramnet Lab system</h1><p>Quantum drive standing by</p><button id="engage" type="button" autofocus>Engage</button></div></div></div>
+<div class="gate" id="gate"><div class="gi"><div><h1>Ramnet Lab system</h1><p>Wormhole standing by</p><button id="engage" type="button" autofocus>Engage</button></div></div></div>
 <section class="sim" aria-label="Black hole simulation of projects">
-  <div class="stage"><div class="v3m" id="v3m" role="status"><span>Loading the 3D view…</span></div><div class="vig"></div><div class="toast" id="toast" role="status"></div></div>
+  <div class="stage"><div class="v3m" id="v3m" role="status"><span>Loading the 3D view…</span></div><div class="vig"></div><div class="toast" id="toast" role="status"></div><button class="v3k" id="v3k" type="button" hidden aria-label="Skip the opening">Skip ›</button></div>
   <div class="head"><h1>Ramnet Lab</h1><p>Eight projects in orbit around a spinning black hole. Each planet is a project and its moons are branches.</p></div>
   <div class="ctl"><button id="home" type="button" hidden>⌂ Home</button></div>
   <article class="panel" id="panel" aria-live="polite"></article>
@@ -214,25 +219,9 @@ const render0=render;render=function(){if(sysName!=='home')return;const p=P[sel]
 const readout0=readout;readout=function(){const p=P[sel];if(p&&!p.u){classified(ro2,p);if(mapFocus>=0)mlbl.textContent='Tracking '+p.n+' · classified';stEl.querySelectorAll('.st').forEach((b,i)=>b.setAttribute('aria-pressed',i===sel));return}readout0();if(p){const d=document.createElement('p');d.className='act';d.textContent=actText(p);ro2.append(d)}};
 function actText(p){if(!p.pushed)return p.u?'Activity: checking GitHub…':'Activity: private repository, not shown';const d=(Date.now()-p.pushed)/864e5,ago=d<1?'today':d<2?'yesterday':Math.round(d)+' days ago';return 'Last push '+ago+(p.last?': '+p.last:'')+(d<2?' · surface storms':d<14?' · city lights':'')}
 for(let i=0;i<(reduce?240:90);i++)step(1/30);
-{const gate=document.getElementById('gate'),wc=document.getElementById('warp'),wx=wc.getContext('2d');let ww=1,wh=1,wd=1,ph='idle',t0=0,raf=0;
- const ws=Array.from({length:1400},()=>{const c=Math.random()*2-1;return{c,ph:Math.random()*Math.PI*2,m:Math.pow(Math.random(),3)}});let beta=0,bPrev=0;
- const wsize=()=>{const b=wc.getBoundingClientRect();wd=Math.min(devicePixelRatio||1,2);ww=b.width;wh=b.height;wc.width=ww*wd|0;wc.height=wh*wd|0};const wro=new ResizeObserver(wsize);wro.observe(wc);
- function frame(now){const dt=Math.min(.05,(now-(frame.l||now))/1000);frame.l=now;let flash=0;
-  bPrev=beta;if(ph==='spool'){const k=Math.min(1,(now-t0)/2400);beta=.995*Math.pow(k,2.2);if(k>=1){ph='jump';t0=now}}
-  else if(ph==='jump'){const k=(now-t0)/500;beta=.995+.0049*Math.min(1,k);flash=Math.min(1,k*1.4);if(k>=1){ph='done';gate.classList.add('off')}}
-  wx.setTransform(wd,0,0,wd,0,0);wx.fillStyle='rgba(2,2,8,'+(ph==='idle'?1:.5)+')';wx.fillRect(0,0,ww,wh);const cxw=ww/2,cyw=wh/2,F=Math.min(ww,wh)*.42,TMAX=1.35;
-  const ab=(c,b)=>(c+b)/(1+b*c),proj=(c,phi)=>{const th=Math.acos(Math.max(-1,Math.min(1,c)));if(th>TMAX)return null;const r=F*Math.tan(th/2)*2;return[cxw+r*Math.cos(phi),cyw+r*Math.sin(phi)]};
-  const g=1/Math.sqrt(1-beta*beta);wx.globalCompositeOperation='lighter';
-  for(const s of ws){const c1=ab(s.c,beta),c0=ab(s.c,bPrev),p1=proj(c1,s.ph);if(!p1)continue;const p0=proj(c0,s.ph)||p1;
-   const D=1/(g*(1-beta*c1)),lum=Math.min(3,Math.pow(D,2.2))*(.25+s.m*.75);if(lum<.03)continue;
-   const sh=Math.log(D)/Math.log(6),cr=sh>0?Math.max(80,255-sh*190):255,cg=sh>0?Math.max(140,240-sh*90):Math.max(60,230+sh*230),cb=sh>0?255:Math.max(40,255+sh*330);
-   wx.strokeStyle='rgba('+(cr|0)+','+(cg|0)+','+(cb|0)+','+Math.min(1,lum)+')';wx.lineWidth=Math.max(.8,Math.min(3,lum*1.4));wx.beginPath();wx.moveTo(p0[0],p0[1]);wx.lineTo(p1[0]+.5,p1[1]+.5);wx.stroke()}
-  wx.globalCompositeOperation='source-over';
-  if(flash>0){wx.fillStyle='rgba(235,245,255,'+flash+')';wx.fillRect(0,0,ww,wh)}
-  if(ph!=='done')raf=requestAnimationFrame(frame)}
- raf=requestAnimationFrame(frame);
- document.getElementById('engage').addEventListener('click',e=>{e.stopPropagation();if(ph!=='idle')return;engaged=true;v3go();gate.classList.add('go');
-  if(reduce){gate.classList.add('off');ph='done';return}ph='spool';t0=performance.now()})}
+// the gate's Engage click is the user activation that lets the 3D view's music start; the view itself
+// loads hidden behind the gate (v3go) and plays its opening scene once it is revealed
+{const gate=document.getElementById('gate');document.getElementById('engage').addEventListener('click',e=>{e.stopPropagation();if(engaged)return;engaged=true;gate.classList.add('off');v3go()})}
 const fmtK=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'k':n>=1e3?(n/1e3).toFixed(1)+'k':String(n);
 const LANGC={Python:'#5aa0e6',TypeScript:'#4f9bff',JavaScript:'#f1e05a',Rust:'#dea584',Go:'#3fd5ff','C++':'#f34b7d',C:'#a8b9cc',Swift:'#ff7a50',Java:'#e8a33d',Shell:'#89e051',Ruby:'#ff5d6c',Kotlin:'#a97bff','Jupyter Notebook':'#f2a65a',HTML:'#ff7f50',Lua:'#7f8cff'};
 const SUNS=[['#fffcef','#ffe59a','#ffb54d','#f07a28','255,205,120','255,160,70','255,200,120'],['#ffffff','#dcecff','#8fc3ff','#4a7fe0','170,205,255','110,160,255','190,215,255'],['#fff4f0','#ffc2a8','#ff7a5a','#b8302a','255,150,120','255,90,60','255,140,110'],['#fbf6ff','#e6d4ff','#b48cff','#6a3fd0','200,170,255','150,110,255','210,190,255'],['#f4fff9','#c9ffe6','#6fe3b4','#1f9c74','170,255,215','90,220,170','180,255,220'],['#fffdf6','#fff0c8','#ffd27a','#e0902a','255,220,150','255,180,90','255,215,150']];
@@ -257,7 +246,7 @@ function sysText(){const home=sysName==='home',l=home?ROOTL:sysName.slice(5),a=a
 let v3pend=null;
 function travel(k){simEl.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});if(k===sysName)return;
  const m=k==='home'?{type:'ramnet:home'}:{type:'ramnet:travel',login:k.slice(5)};if(!v3f){toast(v3ok?'The 3D view is still starting':'The 3D view needs WebGPU');if(v3ok)v3pend=m;return}
- if(!v3ready){v3pend=m;return}v3post(m.type,m.login?{login:m.login}:undefined);toast(k==='home'?'Heading home…':'Entering wormhole to @'+k.slice(5)+'…')}
+ if(!v3ready||!v3on||v3op===1){v3pend=m;if(v3op===1)v3post('ramnet:skip');return}v3post(m.type,m.login?{login:m.login}:undefined);toast(k==='home'?'Heading home…':'Entering wormhole to @'+k.slice(5)+'…')}
 let LANES=null,GL=[],GN=[],GE=[],gHover=null,gSel=null,galOn=false,GW=1,GHt=1,gdpr=1,gDrag=null;const gc={x:0,y:0,z:1},galC=document.getElementById('gal'),gx=galC.getContext('2d'),galLb=document.getElementById('gallbl'),galCard=document.getElementById('galcard'),galSel=document.getElementById('galsel');
 const GST=Array.from({length:260},()=>({x:Math.random(),y:Math.random(),b:.15+Math.random()*.5,z:Math.random()<.1?1.6:1}));
 new ResizeObserver(()=>{const b=galC.getBoundingClientRect();gdpr=Math.min(devicePixelRatio||1,2);GW=b.width;GHt=b.height;galC.width=GW*gdpr|0;galC.height=GHt*gdpr|0;galLast=0}).observe(galC);
@@ -385,20 +374,26 @@ async function liveRepos(){try{const gh='https://api.github.com/',r=await fetch(
 // so until the visitor taps it a transparent shield sits on top and swipes scroll the page; touching the page
 // outside the view brings the shield back. Without WebGPU the stage shows a short note instead.
 // Browsers throttle only cross-origin frames, so this same-origin one is told to stop whenever it can't be seen.
-// Messages for its ?embed=1 mode: we send ramnet:pause, ramnet:resume, ramnet:select {repo}, ramnet:travel {login}
-// and ramnet:home; it sends ramnet:ready (first frame shown), ramnet:nogpu, ramnet:selected {repo, card}
-// (a planet picked there) and ramnet:arrived {login} (a trip finished; login is null for the home system).
-const V3O=location.origin,V3U='/universe/?embed=1&mode=explore',simEl=document.querySelector('.sim'),stageEl=document.querySelector('.stage'),v3m=document.getElementById('v3m'),coarse=matchMedia('(pointer: coarse)').matches;
-let V3TXT='Eight projects in orbit around a spinning black hole that your GPU ray traces live. Each planet is a project and its moons are branches. '+(coarse?'Tap the view to fly; tap outside it to scroll again.':'Click a planet to read about it, or click the view to fly (K shows the keys).');
+// It loads hidden (warm) behind the Engage gate, held paused; Engage resumes and reveals it, and the view then plays
+// its opening scene (a drift into a wormhole that dives into the home system). While the opening plays the head,
+// controls and card step aside and a Skip button shows. A build without the opening never says so; then, as before,
+// nothing is hidden.
+// Messages for its ?embed=1 mode: we send ramnet:pause, ramnet:resume, ramnet:select {repo}, ramnet:travel {login},
+// ramnet:home and ramnet:skip (end the opening); it sends ramnet:ready (first frame shown), ramnet:nogpu,
+// ramnet:selected {repo, card} (a planet picked there), ramnet:arrived {login} (a trip finished; login is null for
+// the home system) and ramnet:prologue {phase} (the opening: start, dive, done).
+const V3O=location.origin,V3U='/universe/?embed=1&mode=cockpit',simEl=document.querySelector('.sim'),stageEl=document.querySelector('.stage'),v3m=document.getElementById('v3m'),coarse=matchMedia('(pointer: coarse)').matches;
+let V3TXT='Eight projects in orbit around a spinning black hole that your GPU ray traces live. Each planet is a project and its moons are branches. '+(coarse?'Tap the view to fly; tap outside it to scroll again.':'Pick a planet from the cockpit’s list to read about it, or click the view and fly with the keys (K shows them).');
 const NOGPU='The 3D view needs WebGPU, which this browser does not offer. Try a recent Chrome, Edge or Safari. The stations and maps below still work.';
-let engaged=false,v3ok=false,v3ready=false,v3on=false,v3run=false,v3vis=true,v3req=false,v3f=null,v3s=null,v3st='';
+let engaged=false,v3ok=false,v3ready=false,v3on=false,v3run=false,v3vis=true,v3req=false,v3f=null,v3s=null,v3st='',v3op=null,v3opT=0;
+const v3k=document.getElementById('v3k');
 headP.textContent=V3TXT;
 function v3post(type,x){if(v3f&&v3f.contentWindow)v3f.contentWindow.postMessage(Object.assign({type},x),V3O)}
 function v3msg(t){v3m.innerHTML='<span></span>';v3m.firstChild.textContent=t;v3m.hidden=!t}
 // no 3D view on this browser: say so in the stage, and drop the head's claim that the GPU is drawing
 function v3none(){V3TXT='Eight projects in orbit around a spinning black hole. Each planet is a project and its moons are branches. Pick a station below to read about one.';if(sysName==='home')headP.textContent=V3TXT;v3msg(NOGPU)}
-function v3drop(){v3ok=v3ready=false;v3pend=null;if(v3f){v3f.remove();if(v3s)v3s.remove();v3f=v3s=null}v3none()}
-function v3go(){if(!v3ok||!engaged||v3f||v3req)return;v3req=true;
+function v3drop(){v3ok=v3ready=false;v3pend=null;if(v3op===1)v3opening(false);if(v3f){v3f.remove();if(v3s)v3s.remove();v3f=v3s=null}v3none()}
+function v3go(){if(!v3ok||v3f||v3req)return;v3req=true;
  fetch(V3U,{method:'HEAD',cache:'no-store'}).then(r=>{if(!r.ok||!v3ok){if(!r.ok)v3msg('The 3D view could not be loaded.');return}
   v3f=document.createElement('iframe');v3f.className='v3f warm';v3f.title='Ramnets Universe: Ramnet Lab in 3D, a spinning black hole you can fly around';
   v3f.allow='autoplay; fullscreen';
@@ -406,15 +401,23 @@ function v3go(){if(!v3ok||!engaged||v3f||v3req)return;v3req=true;
    v3s.addEventListener('pointerdown',e=>{e.preventDefault();v3s.hidden=true;v3f.focus()})}
   v3f.addEventListener('load',()=>setTimeout(()=>{if(v3f)v3ready=true},20000),{once:true});
   v3f.src=V3U;const vig=stageEl.querySelector('.vig');stageEl.insertBefore(v3f,vig);if(v3s)stageEl.insertBefore(v3s,vig)}).catch(()=>{v3msg('The 3D view could not be loaded.')}).finally(()=>{v3req=false})}
-// the view runs only while the top section is on screen
-function v3sync(){const on=!!v3f&&v3ready,run=!!v3f&&v3vis,st=[on,run,!!v3f].join();if(st===v3st)return;v3st=st;
+// the view runs only after Engage, once it is ready, and while the top section is on screen; the first
+// ramnet:resume after Engage starts its opening
+function v3sync(){const on=!!v3f&&v3ready&&engaged,run=!!v3f&&v3ready&&v3vis&&engaged,st=[on,run,!!v3f].join();if(st===v3st)return;v3st=st;
  if(v3f){v3f.classList.toggle('on',on);v3f.classList.toggle('warm',!on)}
  if(run!==v3run){v3run=run;v3post(run?'ramnet:resume':'ramnet:pause')}
- if(on===v3on)return;v3on=on;if(v3s)v3s.hidden=!on;if(on){v3msg('');v3pick();if(v3pend){const m=v3pend;v3pend=null;v3post(m.type,m.login?{login:m.login}:undefined)}}}
-function v3pick(){const p=P[sel];if(v3on&&sysName==='home'&&p&&p.repo&&p.u)v3post('ramnet:select',{repo:p.repo})}
+ if(on===v3on)return;v3on=on;if(v3s)v3s.hidden=!on;if(on){v3msg('');if(v3op===null)setTimeout(()=>{if(v3op===null)v3opening(false)},2500);v3pick();v3flush()}}
+// v3op: null until the view says whether it plays an opening (an older build never does), 1 while it plays, 0 after
+function v3opening(on){const was=v3op;v3op=on?1:0;simEl.classList.toggle('opening',on);v3k.hidden=!on;clearTimeout(v3opT);
+ if(on){v3opT=setTimeout(()=>v3opening(false),90000);return}if(was!==0){v3pick();v3flush()}}
+function v3flush(){if(v3pend&&v3on&&v3op!==1){const m=v3pend;v3pend=null;v3post(m.type,m.login?{login:m.login}:undefined)}}
+function v3pick(){const p=P[sel];if(v3on&&v3op===0&&sysName==='home'&&p&&p.repo&&p.u)v3post('ramnet:select',{repo:p.repo})}
+v3k.addEventListener('click',e=>{e.stopPropagation();v3post('ramnet:skip')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&v3op===1)v3post('ramnet:skip')});
 homeB.addEventListener('click',e=>{e.stopPropagation();travel('home')});
 addEventListener('message',e=>{if(!v3f||e.source!==v3f.contentWindow||e.origin!==V3O)return;const d=e.data||{};
- if(d.type==='ramnet:ready'){v3ready=true;v3post(v3run?'ramnet:resume':'ramnet:pause')}else if(d.type==='ramnet:nogpu')v3drop();
+ if(d.type==='ramnet:ready'){v3ready=true;if(!(engaged&&v3vis))v3post('ramnet:pause')}else if(d.type==='ramnet:nogpu')v3drop();
+ else if(d.type==='ramnet:prologue'){if(d.phase==='start'||d.phase==='dive')v3opening(true);else if(d.phase==='done')v3opening(false)}
  else if(d.type==='ramnet:arrived'){const l=typeof d.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(d.login)?d.login:null,k=l&&l.toLowerCase()!==ROOTL.toLowerCase()?'acct:'+l:'home';
   VISITED.add(k==='home'?ROOTL:l);if(k!==sysName){sysName=k;sysText();if(k==='home')v3pick()}}
  else if(d.type==='ramnet:selected'&&typeof d.repo==='string'){if(sysName!=='home'){v3card(d.repo,d.card||{},sysName.slice(5));return}
