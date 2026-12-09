@@ -47,6 +47,7 @@ input[type=range]{accent-color:var(--hot);width:96px}
 .cic{--am:#ff9a3c;--amd:color-mix(in srgb,var(--am) 35%,transparent);background:radial-gradient(80% 60% at 50% 0,#0b1424,#05070d 70%);border-top:1px solid var(--amd);padding:clamp(28px,4vw,56px) max(4vw,16px)}
 .cic-in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:240px minmax(0,1fr) 300px;grid-template-areas:'head head head' 'gal gal gal' 'st map ro';gap:16px}
 .cic-head{grid-area:head}.cic-head h2{font-size:clamp(28px,3.4vw,40px);color:var(--am)}.cic-head p{margin:.4em 0 0;color:var(--dim)}
+.cic-head .cic-n b{color:var(--am);font-variant-numeric:tabular-nums}
 .stations{grid-area:st;display:flex;flex-direction:column;gap:8px}
 .st{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border:1px solid var(--amd);background:linear-gradient(90deg,color-mix(in srgb,var(--am) 8%,transparent),transparent);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
 .st:hover,.st[aria-pressed=true]{background:linear-gradient(90deg,color-mix(in srgb,var(--am) 26%,transparent),color-mix(in srgb,var(--am) 6%,transparent));border-color:var(--am)}
@@ -161,7 +162,7 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 </section>
 <section class="cic" aria-label="Science deck">
  <div class="cic-in">
-  <header class="cic-head"><h2>Science deck</h2><p>Pick a station to bring its project up on the galaxy map.</p></header>
+  <header class="cic-head"><h2>Science deck</h2><p>Pick a station to bring its project up on the galaxy map.</p><p class="cic-n" id="cicN" hidden></p></header>
   <div class="galwrap"><canvas id="gal" aria-label="Galaxy chart: every charted system with its planets, linked by wormhole lanes. Select a system to read about it and travel there."></canvas><div class="galhud"><select id="galsel" aria-label="Find a system"></select><button id="ghere" type="button">You are here</button><button id="gzin" type="button" aria-label="Zoom in">+</button><button id="gzout" type="button" aria-label="Zoom out">−</button><button id="gfit" type="button">Fit</button></div><article class="galcard" id="galcard" hidden aria-live="polite"></article><span class="maplbl" id="gallbl">Charting the galaxy…</span></div>
   <nav class="stations" id="stations" aria-label="Projects"></nav>
   <div class="mapwrap"><canvas id="map" aria-label="Top-down map of the project system. Select a station to zoom to its planet."></canvas><button id="sysview" type="button">System view</button><span class="maplbl" id="maplbl">Ramnet system · full survey</span></div>
@@ -1007,11 +1008,12 @@ spC.addEventListener('pointermove',e=>{if(!SC||!spDrag)return;const b=spC.getBou
 spC.addEventListener('pointerup',()=>{spDrag=null});
 document.getElementById('scanX').addEventListener('click',()=>{closeScanner();toast('Scan aborted')});
 addEventListener('keydown',e=>{if(SC&&e.key==='Escape'){closeScanner();toast('Scan aborted')}});
-fetch('graph.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(g=>{if(g&&g.accounts&&g.repos){GRAPH=g;layoutGalaxy()}}).catch(()=>{});
+fetch('graph.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(g=>{if(g&&g.accounts&&g.repos){GRAPH=g;layoutGalaxy();deckN()}}).catch(()=>{});
+function deckN(){const el=document.getElementById('cicN'),n=GRAPH&&GRAPH.accounts?Object.keys(GRAPH.accounts).length:0;if(!el||!n)return;el.innerHTML='<b>'+n.toLocaleString('en-US')+'</b> systems in the galaxy';el.hidden=false}
 function galUpdate(g){const old=new Map(GN.map(n=>[n.id,n])),sel=gSel&&gSel.id,now=performance.now()/1000;GRAPH=g;layoutGalaxy();let add=0;
  for(const n of GN){const o=old.get(n.id);if(o){const[ox2,oy2]=gPos(o,now);n.fx=ox2;n.fy=oy2;n.ft=now;if(o.cd)n.fd=o.cd}else{n.born=now;add++}}
  if(sel)gSel=GN.find(n=>n.id===sel)||null;if(add&&old.size)toast('Galaxy map: '+add+' new system'+(add===1?'':'s')+' charted, '+GN.filter(n=>!n.sp).length+' in all')}
-setInterval(()=>{if(document.hidden)return;fetch('graph.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(g=>{if(g&&g.accounts&&g.repos&&(!GRAPH||g.built!==GRAPH.built))galUpdate(g)}).catch(()=>{})},120000);
+setInterval(()=>{if(document.hidden)return;fetch('graph.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(g=>{if(g&&g.accounts&&g.repos&&(!GRAPH||g.built!==GRAPH.built)){galUpdate(g);deckN()}}).catch(()=>{})},120000);
 buildWHB();
 const PAL=['#ff7ab6','#7fd0ff','#c3e66e','#ffb347','#b39dff','#5fe3c0','#ff8f6b'];
 async function liveRepos(){try{const gh='https://api.github.com/',r=await fetch(gh+'users/Ramnet-Lab/repos?per_page=100&sort=created');if(!r.ok)return;const repos=await r.json(),known=new Set(HOME.map(p=>p.repo));
