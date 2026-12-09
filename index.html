@@ -140,7 +140,7 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 .jbtn:hover{background:rgba(120,100,255,.3);border-color:#b9a6ff}
 .av{width:40px;height:40px;border-radius:50%;flex:none;box-shadow:0 0 12px rgba(150,200,255,.55)}
 .v3f{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
-.v3f.warm{visibility:visible;transition:none}
+.v3f.warm{visibility:visible;transition:none;pointer-events:none}
 .v3f.on{visibility:visible;opacity:1;transition:opacity .9s}
 .v3s{position:absolute;inset:0;cursor:pointer;touch-action:pan-y;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(3vw,16px)}
 .v3s[hidden]{display:none}
@@ -1029,40 +1029,50 @@ async function liveRepos(){try{const gh='https://api.github.com/',r=await fetch(
 // 3D view: "Ramnets Universe" by ghzgod (github.com/ghzgod/ramnets-universe), a WebGPU Kerr black hole
 // you can fly around, shown in this top section only. /universe/ is our build of his repo (see README).
 // It runs in an iframe, so its full-window engine, keys, pointer lock and audio stay inside this viewport.
-// While it shows, the 2D sim here is paused. Until the visitor clicks it, a transparent shield sits on
-// top so the mouse wheel scrolls the page; the shield comes back when the pointer leaves.
+// While it shows, the 2D sim here is paused. Its ?embed=1 mode leaves the mouse wheel alone, so the wheel
+// scrolls this page through the view. On touch screens a swipe belongs to the view, so until the visitor
+// taps it a transparent shield sits on top and swipes scroll the page; touching the page outside the
+// view brings the shield back.
 // Browsers throttle only cross-origin frames, so this same-origin one is told to stop whenever it can't
 // be seen. Messages for its ?embed=1 mode: we send ramnet:pause, ramnet:resume and ramnet:select {repo};
-// it sends ramnet:ready (first frame shown), ramnet:nogpu and (not yet) ramnet:selected {repo}.
+// it sends ramnet:ready (first frame shown), ramnet:nogpu and ramnet:selected {repo} (a planet picked there).
 const V3O=location.origin,V3U='/universe/?embed=1&mode=explore',v3b=document.getElementById('v3b'),simEl=document.querySelector('.sim'),stageEl=document.querySelector('.stage'),coarse=matchMedia('(pointer: coarse)').matches;
-const V3TXT='Every planet is a Ramnet Lab project, orbiting a spinning black hole that your GPU ray traces live. '+(coarse?'Tap the view to fly; tap outside it to scroll again.':'Click the view to fly (keys at bottom left); move the pointer off it to scroll the page.');
+const V3TXT='Every planet is a Ramnet Lab project, orbiting a spinning black hole that your GPU ray traces live. '+(coarse?'Tap the view to fly; tap outside it to scroll again.':'Click a planet to read about it, or click the view to fly (K shows the keys).');
 let engaged=false,v3ok=false,v3want=false,v3ready=false,v3on=false,v3run=false,v3vis=true,v3req=false,v3f=null,v3s=null,v3st='';
 function v3post(type,x){if(v3f&&v3f.contentWindow)v3f.contentWindow.postMessage(Object.assign({type},x),V3O)}
 function v3label(){v3b.textContent=!v3want?'3D view':v3ready?'2D view':'Loading 3D…'}
-function v3drop(){v3ok=v3want=v3ready=false;if(v3f){v3f.remove();v3s.remove();v3f=v3s=null}}
+function v3drop(){v3ok=v3want=v3ready=false;if(v3f){v3f.remove();if(v3s)v3s.remove();v3f=v3s=null}}
 function v3go(){if(!v3ok||!v3want||!engaged||v3f||v3req)return;v3req=true;
  fetch(V3U,{method:'HEAD',cache:'no-store'}).then(r=>{if(!r.ok||!v3ok)return;
   v3f=document.createElement('iframe');v3f.className='v3f warm';v3f.title='Ramnets Universe: Ramnet Lab in 3D, a spinning black hole you can fly around';
   v3f.allow='autoplay; fullscreen';
-  v3s=document.createElement('div');v3s.className='v3s';v3s.hidden=true;v3s.innerHTML='<span>'+(coarse?'Tap':'Click')+' to fly</span>';
-  v3s.addEventListener('pointerdown',e=>{e.preventDefault();v3s.hidden=true;v3f.focus()});
+  if(coarse){v3s=document.createElement('div');v3s.className='v3s';v3s.hidden=true;v3s.innerHTML='<span>Tap to fly</span>';
+   v3s.addEventListener('pointerdown',e=>{e.preventDefault();v3s.hidden=true;v3f.focus()})}
   v3f.addEventListener('load',()=>setTimeout(()=>{if(v3f)v3ready=true},20000),{once:true});
-  v3f.src=V3U;const vig=stageEl.querySelector('.vig');stageEl.insertBefore(v3f,vig);stageEl.insertBefore(v3s,vig)}).catch(()=>{}).finally(()=>{v3req=false})}
+  v3f.src=V3U;const vig=stageEl.querySelector('.vig');stageEl.insertBefore(v3f,vig);if(v3s)stageEl.insertBefore(v3s,vig)}).catch(()=>{}).finally(()=>{v3req=false})}
 function v3sync(){const home=sysName==='home',on=v3want&&v3ready&&home&&jumpT<0,run=!!v3f&&v3want&&home&&jumpT<0&&v3vis,st=[v3ok&&home,on,run,v3want,v3ready,!!v3f].join();if(st===v3st)return;v3st=st;
  v3b.hidden=!(v3ok&&home);v3label();if(v3f){v3f.classList.toggle('on',on);v3f.classList.toggle('warm',v3want&&!v3ready)}
  if(run!==v3run){v3run=run;v3post(run?'ramnet:resume':'ramnet:pause')}
  if(on===v3on)return;v3on=on;simEl.classList.toggle('v3',on);if(v3s)v3s.hidden=!on;
- if(on)headP.textContent=V3TXT;else sysText();
+ if(on){headP.textContent=V3TXT;v3pick()}else{sysText();render()}
  if(droneG&&AC)droneG.gain.setTargetAtTime(on?0:.22,AC.currentTime,on?.3:.8)}
 function v3pick(){const p=P[sel];if(v3on&&p&&p.repo&&p.u)v3post('ramnet:select',{repo:p.repo})}
 v3b.addEventListener('click',e=>{e.stopPropagation();v3want=!v3want;try{localStorage.setItem('rl:view',v3want?'3d':'2d')}catch(err){}v3go()});
 addEventListener('message',e=>{if(!v3f||e.source!==v3f.contentWindow||e.origin!==V3O)return;const d=e.data||{};
  if(d.type==='ramnet:ready'){v3ready=true;v3post(v3run?'ramnet:resume':'ramnet:pause')}else if(d.type==='ramnet:nogpu')v3drop();
- else if(d.type==='ramnet:selected'&&typeof d.repo==='string'&&sysName==='home'){const i=P.findIndex(p=>p.repo===d.repo);if(i>=0&&i!==sel){sel=i;mapFocus=i;render()}}});
-// the pointer is back over this page (events over the iframe never reach it): re-arm the shield and take the keyboard back
+ else if(d.type==='ramnet:selected'&&typeof d.repo==='string'&&sysName==='home'){const i=P.findIndex(p=>p.repo===d.repo);if(i>=0){if(i!==sel){sel=i;mapFocus=i}render()}else if(d.card)v3card(d.repo,d.card)}});
+// a planet the 3D view shows but this page has no station for (an older repo, a fork, this site): a plain card from its GitHub data,
+// until the next station pick or the end of the 3D view puts back the card for sel
+function v3card(repo,c){const br=Array.isArray(c.branches)?c.branches.map(String):[];panel.hidden=false;
+ panel.innerHTML='<h2><span class="dot" style="color:#ff9a3c"></span><span></span></h2><p></p><div class="tags"><span></span></div>'+(br.length?'<p class="br stats"></p>':'')+'<a class="link" target="_blank" rel="noopener">Code on GitHub →</a>';
+ panel.querySelector('h2 span:last-child').textContent=repo;panel.querySelector('p').textContent=String(c.description||'No description on GitHub.');
+ panel.querySelector('.tags span').textContent=c.fork?'Fork':String(c.language||'Code');
+ if(br.length)panel.querySelector('.br').textContent=br.length+(br.length===1?' moon, one per branch: ':' moons, one per branch: ')+br.join(', ');
+ panel.querySelector('a').href='https://github.com/Ramnet-Lab/'+encodeURIComponent(repo)}
+// touch: the visitor touched the page outside the view (events over the iframe never reach it): re-arm the shield and take the keyboard back
 const v3out=e=>{if(v3on&&v3s&&v3s.hidden&&e.target!==v3s){v3s.hidden=false;if(document.activeElement===v3f)v3f.blur()}};
 addEventListener('pointermove',v3out,{passive:true});addEventListener('pointerdown',v3out,true);
-new IntersectionObserver(es=>{v3vis=es[es.length-1].isIntersecting}).observe(stageEl);
+new IntersectionObserver(es=>{v3vis=es[es.length-1].isIntersecting;if(!v3vis&&v3f&&document.activeElement===v3f)v3f.blur()}).observe(stageEl);
 (async()=>{try{const a=navigator.gpu&&await navigator.gpu.requestAdapter();if(!a)return;v3ok=true;let pref=null;try{pref=localStorage.getItem('rl:view')}catch(err){}
  v3want=pref?pref==='3d':!reduce&&!coarse;v3go()}catch(err){}})();
 liveRepos();
