@@ -19,6 +19,13 @@ The graph is a snapshot in `graph.json`, built by hand so visitors make no extra
 
 The galaxy also grows on its own: a launchd agent (`~/Library/LaunchAgents/io.github.ramnet-lab.galaxy.plist`) checks every 15 minutes and, unless a crawl is already running, starts `tools/grow.sh`. Each run charts 200 more accounts and publishes after every round of about 40, leaves 1,500 API calls an hour free for everything else. Log: `~/Library/Logs/ramnet-galaxy.log`. Stop it with `launchctl bootout gui/$(id -u)/io.github.ramnet-lab.galaxy`.
 
+Deployments, so the 3D view can light up suns with live sites:
+
+- `repos[full].dep: 1` marks a deployed repo: it has GitHub Pages or a homepage URL. Read from the repo listings the crawler already fetches (`has_pages`, `homepage`), and for an account's own repos from its deploy check below. Left out when not deployed or not known yet.
+- `accounts[login].dp` is how many of the account's own non-fork public repos are deployed. It comes from one batched GraphQL query per 8 accounts that reads each account's 100 most-starred own repos and counts those with a homepage URL or a `github-pages` environment (GraphQL has no `has_pages`; Pages sites built since 2022 all have that environment). Accounts with more than 100 own repos get a lower bound. Left out when 0 or not checked yet.
+
+The deploy check is cached like everything else (`tools/.cache/dep`, refreshed after 14 days) and reads at most 2,000 accounts per run (`DEPLOY_MAX`), about 8 minutes, so a galaxy charted before it existed fills in over about 7 runs and then only refreshes what ages out.
+
 ### How clusters form and spread
 
 - Clusters are Louvain communities of the follow graph. Any cluster over 40 developers is split again; any under 3 joins the cluster it shares the most follows with.

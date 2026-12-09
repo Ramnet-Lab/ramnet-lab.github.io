@@ -44,9 +44,11 @@ OWN_PAGES = 3
 STAR_PAGES = 10     # up to 1000 starred repos scanned per account
 MOONS = 7           # branch names kept per repo
 CACHE_DAYS = 14
+DEPLOY_MAX = int(os.environ.get('DEPLOY_MAX', 2000))  # accounts per run whose deployments are (re)read
+DEPLOY_REPOS = 100  # own repos checked per account for deployments, by stargazers
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(HERE)
-OUT = os.path.join(HERE, '..', 'graph.json')
+OUT = os.environ.get('OUT') or os.path.join(HERE, '..', 'graph.json')
 CACHE = os.path.join(HERE, '.cache')
 TOKEN = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
 
@@ -200,13 +202,58 @@ def prefetch_own(logins, chunk=15):
                 'url': r['url']} for r in u['repositories']['nodes']])
 
 
+def prefetch_deploy(logins, chunk=8):
+    """Fill the deploy cache: which of an account's own repos are deployed, through GraphQL.
+
+    A repo counts as deployed when it has a homepage URL or a github-pages environment
+    (GraphQL has no has_pages field; every Pages site published since 2022 has that
+    environment). Only DEPLOY_REPOS non-fork repos per account are checked, so the count
+    is a lower bound for bigger accounts. At most DEPLOY_MAX accounts are read per run,
+    so a fresh cache fills over several runs without holding up the crawl."""
+    global DEPLOY_MAX
+    todo = [l for l in logins if not fresh('dep', l.lower())][:DEPLOY_MAX]
+    if not todo:
+        return
+    DEPLOY_MAX -= len(todo)
+    print('  GraphQL: deployments of %d accounts' % len(todo), flush=True)
+
+    def one(part):
+        q = '{' + ' '.join('u%d: repositoryOwner(login: %s) { repositories(first: %d, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC, orderBy: {field: STARGAZERS, direction: DESC}) { nodes { nameWithOwner homepageUrl environment(name: "github-pages") { name } } } }' % (
+            k, json.dumps(l), DEPLOY_REPOS) for k, l in enumerate(part)) + '}'
+        try:
+            d = gql(q)
+        except (urllib.error.URLError, TimeoutError, ValueError):
+            return  # retried next run
+        if not d:
+            return
+        for k, l in enumerate(part):
+            u = d.get('u%d' % k)
+            nodes = u['repositories']['nodes'] if u else []
+            cput('dep', l.lower(), [r['nameWithOwner'] for r in nodes
+                                    if (r.get('homepageUrl') or '').strip() or r.get('environment')])
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(one, [todo[i:i + chunk] for i in range(0, len(todo), chunk)]))
+
+
+def deployed(login):
+    """The account's deployed own repos from the deploy cache, or None if not read yet."""
+    p = cpath('dep', login.lower())
+    if not os.path.exists(p):
+        return None
+    with open(p) as f:
+        return json.load(f)
+
+
 def slim(r):
-    return {
+    o = {
         'n': r['name'], 'full': r['full_name'], 'sg': r.get('stargazers_count', 0),
         'lang': r.get('language') or '', 'd': (r.get('description') or '')[:200],
         'owner': r['owner']['login'], 'db': r.get('default_branch') or 'main',
         'url': r.get('html_url') or '',
     }
+    if r.get('has_pages') or (r.get('homepage') or '').strip():
+        o['dep'] = 1
+    return o
 
 
 def fetch_account(login):
@@ -314,6 +361,12 @@ def publish(accounts, low, pool):
         prefetch_own([a['login'] for a in starred])
         for a, own in zip(starred, pool.map(lambda a: own_repos(a['login']), starred)):
             a['own'] = own
+    prefetch_deploy(list(accounts))
+    dep = set()
+    for a in accounts.values():
+        d = deployed(a['login'])
+        a['dp'] = len(d) if d is not None else None
+        dep.update(f.lower() for f in d or [])
     repos = {}
     for a in accounts.values():
         for r in a.get('own', []):
@@ -322,6 +375,9 @@ def publish(accounts, low, pool):
             repos.setdefault(r['full'], dict(r, by=[]))
             if a['mode'] == 'starred':
                 repos[r['full']]['by'].append(a['login'])
+    for full, r in repos.items():
+        if full.lower() in dep:
+            r['dep'] = 1
     print('reading branches of %d repos' % len(repos), flush=True)
     prefetch_branches(list(repos))
     for full, names in pool.map(branches, list(repos)):
@@ -468,10 +524,12 @@ def build(accounts, repos, low):
             nbr[l].add(t)
             nbr[t].add(l)
         outside = [f for f in a['follows'] if f.lower() not in low][:UNCHARTED]
-        out[l] = dict({k: v for k, v in a.items() if k not in ('follows', 'top', 'own')},
+        out[l] = dict({k: v for k, v in a.items() if k not in ('follows', 'top', 'own', 'dp')},
                       follows=inside + outside, fi=0, top=[r['full'] for r in a['top']])
         if a['mode'] == 'starred':
             out[l]['own'] = [r['full'] for r in a.get('own', [])]
+        if a.get('dp'):
+            out[l]['dp'] = a['dp']
     for _, t in edges:
         out[t]['fi'] += 1
     # depth = hops from ROOT along follows inside the galaxy
