@@ -139,6 +139,17 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 .jbtn{display:block;margin:8px 0 2px;min-height:40px;border-radius:0;border:1px solid rgba(160,130,255,.6);background:rgba(120,100,255,.14);color:#e4dcff;font:600 14px Sora,Inter,sans-serif;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
 .jbtn:hover{background:rgba(120,100,255,.3);border-color:#b9a6ff}
 .av{width:40px;height:40px;border-radius:50%;flex:none;box-shadow:0 0 12px rgba(150,200,255,.55)}
+.v3f{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
+.v3f.warm{visibility:visible;transition:none}
+.v3f.on{visibility:visible;opacity:1;transition:opacity .9s}
+.v3s{position:absolute;inset:0;cursor:pointer;touch-action:pan-y;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(3vw,16px)}
+.v3s[hidden]{display:none}
+.v3s span{background:var(--panel);border:1px solid rgba(255,154,60,.5);color:#ffe2c4;padding:8px 18px;font:500 14px Inter,sans-serif;pointer-events:none}
+.v3c{display:none;margin:.5em 0 0;font-size:13px;color:var(--dim)}
+.v3c a{color:var(--hot);pointer-events:auto}
+.sim.v3 .v3c{display:block}
+.sim.v3 .ctl>:not(#v3b),.sim.v3 #whs>*,.sim.v3 .log,.sim.v3 .hudline,.sim.v3 #st{display:none}
+.sim.v3 .panel{left:auto;right:max(4vw,16px)}
 </style>
 </head>
 <body>
@@ -146,8 +157,8 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 <div class="scan" id="scanner" hidden role="dialog" aria-modal="true" aria-labelledby="scanT"><div class="scan-in"><h3 id="scanT">Spectrum scan</h3><p class="scan-sub"></p><div class="scan-ref"><canvas id="sigref" aria-hidden="true"></canvas><span>Target signature: three emission lines with this spacing</span></div><canvas id="spec" aria-label="Live spectrum with tuner markers"></canvas><input id="tune" type="range" min="0" max="1000" step="0.5" aria-label="Tuner frequency"><div class="scan-row"><span id="freq"></span><div class="lockm" aria-hidden="true"><i></i></div><button id="scanX" type="button">Abort</button></div></div></div>
 <section class="sim" aria-label="Black hole simulation of projects">
   <div class="stage"><canvas id="c" aria-label="Planets orbiting a black hole. Each planet is a project; select one to read about it."></canvas><div class="vig"></div><div class="toast" id="toast" role="status"></div></div>
-  <div class="head"><h1>Ramnet Lab</h1><p>Eight projects in orbit around one black hole. Tap a planet to read about it. Drag empty space to move the system, hold ⌘ or Ctrl and scroll to zoom, and double-click empty space to orbit the camera. Drag a planet or ship to throw it; double-click one to lock its orbit. Click a ship to track it; press S to scan.</p><div class="hudline" id="hudline"></div></div>
-  <div class="ctl"><button id="play" type="button">Pause</button><label class="speed" for="spd">Time <input id="spd" type="range" min="0.25" max="4" step="0.25" value="1"><span id="spdv">1×</span></label><button id="snd" type="button" aria-pressed="true">Sound on</button><button id="scan" type="button">Scan</button><span id="whs" style="display:contents"></span><button id="reset" type="button">Reset</button></div>
+  <div class="head"><h1>Ramnet Lab</h1><p>Eight projects in orbit around one black hole. Tap a planet to read about it. Drag empty space to move the system, hold ⌘ or Ctrl and scroll to zoom, and double-click empty space to orbit the camera. Drag a planet or ship to throw it; double-click one to lock its orbit. Click a ship to track it; press S to scan.</p><div class="hudline" id="hudline"></div><p class="v3c">3D view: <a href="https://github.com/ghzgod/ramnets-universe" target="_blank" rel="noopener">Ramnets Universe</a> by ghzgod</p></div>
+  <div class="ctl"><button id="play" type="button">Pause</button><label class="speed" for="spd">Time <input id="spd" type="range" min="0.25" max="4" step="0.25" value="1"><span id="spdv">1×</span></label><button id="snd" type="button" aria-pressed="true">Sound on</button><button id="scan" type="button">Scan</button><span id="whs" style="display:contents"></span><button id="reset" type="button">Reset</button><button id="v3b" type="button" hidden>3D view</button></div>
   <article class="panel" id="panel" aria-live="polite"></article>
   <aside class="log" aria-label="Combat log"><h3>Combat log</h3><div class="score" id="score"></div><ul id="logl"></ul></aside>
 </section>
@@ -541,7 +552,7 @@ function draw(){const bhg=!!(BHGL&&BH()),sx=shake>0?(rnd()-.5)*shake:0,sy=shake>
   for(const i of order)if(ry(P[i].x,P[i].y)<0||P[i].fall>0)drawPlanet(P[i],i);
   if(!BH())drawSun();else if(!bhg){drawDisk(true);drawHole();drawDisk(false)}if(bhg)BHGL.draw(W,H,ox,oy,K*SH/2.6,cam.az,clock*3);else if(BHGL)BHGL.hide();cx=cxF;drawFall();
   for(const i of order)if(ry(P[i].x,P[i].y)>=0&&P[i].fall===0)drawPlanet(P[i],i);drawWormhole();drawShips();drawIFF();drawScan();drawAim();drawFx();drawJump();cx=cx0}
-function loop(now){const dt=Math.min(.05,(now-tPrev)/1000);tPrev=now;if(cam.spin)cam.az+=dt*.15;if(arrT!==null){const k=Math.min(1,(now-arrT)/1600);cam.zoom=1+3*(1-k)**3;applyCam();if(k>=1)arrT=null}tickJump(dt);if(run)step(dt*speed);tick(dt);draw();drawMap(dt);if(sel>=0&&run&&now%500<20)stats();requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(.05,(now-tPrev)/1000);tPrev=now;if(cam.spin)cam.az+=dt*.15;if(arrT!==null){const k=Math.min(1,(now-arrT)/1600);cam.zoom=1+3*(1-k)**3;applyCam();if(k>=1)arrT=null}tickJump(dt);v3sync();if(!v3on){if(run)step(dt*speed);tick(dt);draw()}drawMap(dt);if(sel>=0&&run&&now%500<20)stats();requestAnimationFrame(loop)}
 function per(p){const a=(p.rmin+p.rmax)/2;return 2*Math.PI*Math.sqrt(a*a*a/GM)}
 function stats(){const p=P[sel],el=document.getElementById('st');if(el&&p)el.textContent='Orbit '+p.rmin.toFixed(1)+' to '+p.rmax.toFixed(1)+(!BH()?' stellar radii':' horizon radii')+' · period '+(per(p)/(speed*TSC)).toFixed(1)+' s at '+speed+'× time'}
 function render(){const p=P[sel];if(!p){panel.hidden=true;return}panel.hidden=false;panel.innerHTML='<h2><span class="dot" style="color:'+p.c+'"></span><span></span></h2><p></p><div class="tags">'+p.t.map(()=>'<span></span>').join('')+'</div><div class="stats" id="st"></div><p class="br stats"></p>'+(p.u?'<a class="link" target="_blank" rel="noopener"></a>':'<span class="priv">Private repository</span>');
@@ -550,7 +561,7 @@ function render(){const p=P[sel];if(!p){panel.hidden=true;return}panel.hidden=fa
   readout()}
 const stEl=document.getElementById('stations'),mc=document.getElementById('map'),mx=mc.getContext('2d'),ro2=document.getElementById('readout'),mlbl=document.getElementById('maplbl');
 function buildStations(){stEl.innerHTML=P.map((p,i)=>'<button class="st" type="button" aria-pressed="false" style="--c:'+(p.u?p.c:'#ff3b47')+'"><i></i><b></b><small></small></button>').join('');
-stEl.querySelectorAll('.st').forEach((b,i)=>{b.querySelector('b').textContent=P[i].n;b.querySelector('small').textContent=P[i].star?'★ '+fmtK(P[i].sg):P[i].fol?(P[i].org?'Organization':'Developer'):P[i].u?P[i].b.length+(P[i].b.length===1?' moon':' moons'):'Classified';b.addEventListener('click',()=>{sel=i;mapFocus=i;render()})});}
+stEl.querySelectorAll('.st').forEach((b,i)=>{b.querySelector('b').textContent=P[i].n;b.querySelector('small').textContent=P[i].star?'★ '+fmtK(P[i].sg):P[i].fol?(P[i].org?'Organization':'Developer'):P[i].u?P[i].b.length+(P[i].b.length===1?' moon':' moons'):'Classified';b.addEventListener('click',()=>{sel=i;mapFocus=i;render();v3pick()})});}
 buildStations();
 let mapFocus=-1,MW=1,MH=1,mdpr=1;const mcam={x:0,y:0,z:1};
 function msize(){const b=mc.getBoundingClientRect();mdpr=Math.min(devicePixelRatio||1,2);MW=b.width;MH=b.height;mc.width=MW*mdpr|0;mc.height=MH*mdpr|0}
@@ -578,7 +589,7 @@ function drawMap(dt){drawGal();if(MW<2)return;const B=Math.min(MW,MH)/2/VRC,f=ma
   for(const f of fighters){const[x,y]=M(f.x,f.y);mx.fillStyle='rgba(120,220,255,.8)';mx.fillRect(x-1,y-1,2,2)}
   for(const m of missiles){const[x,y]=M(m.x,m.y);mx.fillStyle='#ff5d6c';mx.fillRect(x-1.5,y-1.5,3,3)}
   for(const d of debris){const[x,y]=M(d.x,d.y);mx.fillStyle='rgba(255,190,140,.6)';mx.fillRect(x,y,1.5,1.5)}}
-mc.addEventListener('click',e=>{const b=mc.getBoundingClientRect(),cx2=e.clientX-b.left,cy2=e.clientY-b.top,Z=Math.min(MW,MH)/2/VRC*mcam.z;let best=-1,bd=28;P.forEach((p,i)=>{const d=Math.hypot(MW/2+(p.x-mcam.x)*Z-cx2,MH/2+(p.y-mcam.y)*Z-cy2);if(d<bd){bd=d;best=i}});if(best>=0){sel=best;mapFocus=best;render()}});
+mc.addEventListener('click',e=>{const b=mc.getBoundingClientRect(),cx2=e.clientX-b.left,cy2=e.clientY-b.top,Z=Math.min(MW,MH)/2/VRC*mcam.z;let best=-1,bd=28;P.forEach((p,i)=>{const d=Math.hypot(MW/2+(p.x-mcam.x)*Z-cx2,MH/2+(p.y-mcam.y)*Z-cy2);if(d<bd){bd=d;best=i}});if(best>=0){sel=best;mapFocus=best;render();v3pick()}});
 function hit(e){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=-1,bd=1e9;P.forEach((p,i)=>{if(p.fall>0||p.sx===undefined)return;const d=Math.hypot(x-p.sx,y-p.sy);if(d<Math.max(p.sr+16,30)&&d<bd){bd=d;best=i}});return{i:best,x,y}}
 let hist=[],down=null,lastTap={o:null,t:0},aim=null;
 function pick(e){const h=hit(e);return{o:h.i>=0?P[h.i]:hitShip(e),i:h.i,x:h.x,y:h.y}}
@@ -605,7 +616,7 @@ const play=document.getElementById('play');play.textContent=run?'Pause':'Play';
 play.addEventListener('click',()=>{run=!run;play.textContent=run?'Pause':'Play'});
 let sndOn=true;const sndB=document.getElementById('snd');function setSnd(v){sndOn=v;sndB.textContent=v?'Sound on':'Sound off';sndB.setAttribute('aria-pressed',v)}
 sndB.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-acBorn<800){setSnd(true);return}if(sndOn&&AC&&AC.state==='running'){soundOff();setSnd(false)}else if(soundOn())setSnd(true)});
-const EVS=['pointerdown','pointerup','click','keydown','touchend'];const wake=()=>{if(!sndOn)return;if(!AC)soundOn();if(AC&&AC.state!=='running')AC.resume().then(()=>{if(AC.state==='running')EVS.forEach(n=>removeEventListener(n,wake,true))}).catch(()=>{});else if(AC)EVS.forEach(n=>removeEventListener(n,wake,true))};EVS.forEach(n=>addEventListener(n,wake,true));
+const EVS=['pointerdown','pointerup','click','keydown','touchend'];const wake=()=>{if(!sndOn||v3on)return;if(!AC)soundOn();if(AC&&AC.state!=='running')AC.resume().then(()=>{if(AC.state==='running')EVS.forEach(n=>removeEventListener(n,wake,true))}).catch(()=>{});else if(AC)EVS.forEach(n=>removeEventListener(n,wake,true))};EVS.forEach(n=>addEventListener(n,wake,true));
 const spd=document.getElementById('spd');spd.addEventListener('input',()=>{speed=+spd.value;document.getElementById('spdv').textContent=speed+'×';stats()});
 function zHint(el){if(!el)return;el.dataset.zh=(/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl')+' + scroll to zoom';el.classList.add('zh');clearTimeout(el._zh);el._zh=setTimeout(()=>el.classList.remove('zh'),1100)}
 cv.addEventListener('wheel',e=>{if(!(e.metaKey||e.ctrlKey)){zHint(cv.closest('.sim'));return}e.preventDefault();cam.zoom=Math.min(3,Math.max(.45,cam.zoom*Math.exp(-e.deltaY*.0015)));applyCam();if(!run)draw()},{passive:false});
@@ -688,7 +699,7 @@ function drawIFF(){for(const s of ships){if(s.dead||s.gone||s.sx===undefined||s.
 function scanPing(){if(!AC)return;const t=AC.currentTime,d=out(0,2.2),dl=AC.createDelay(),fb=AC.createGain();dl.delayTime.value=.42;fb.gain.value=.35;dl.connect(fb);fb.connect(dl);dl.connect(d);const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(1500,t);o.frequency.exponentialRampToValueAtTime(1300,t+.6);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.7);o.connect(g);g.connect(d);g.connect(dl);o.start(t);o.stop(t+.8)}
 function startScan(){scanT=clock;scanTags.clear();scanPing();logMsg('Active scan pulse','')}
 document.getElementById('scan').addEventListener('click',e=>{e.stopPropagation();startScan()});
-addEventListener('keydown',e=>{if((e.key==='s'||e.key==='S')&&!e.metaKey&&!e.ctrlKey&&!(e.target instanceof HTMLInputElement))startScan()});
+addEventListener('keydown',e=>{if(!v3on&&(e.key==='s'||e.key==='S')&&!e.metaKey&&!e.ctrlKey&&!(e.target instanceof HTMLInputElement))startScan()});
 function drawScan(){if(scanT<0)return;const el=clock-scanT,R=el*Math.max(W,H)*.6,cxs=W/2,cys=H/2;
   if(R<Math.hypot(W,H)){cx.strokeStyle='rgba(255,154,60,'+Math.max(0,.8-el*.25)+')';cx.lineWidth=2;cx.beginPath();cx.arc(cxs,cys,R,0,7);cx.stroke();cx.strokeStyle='rgba(255,154,60,.12)';cx.lineWidth=18;cx.beginPath();cx.arc(cxs,cys,Math.max(0,R-10),0,7);cx.stroke()}
   const objs=[...P.filter(p=>!p.fall&&p.sx!==undefined).map(p=>({o:p,txt:p.star?p.n+' · ★ '+fmtK(p.sg):p.fol?p.n+' · '+(p.org?'org':'dev'):p.u?p.n+' · '+p.b.length+(p.b.length===1?' moon':' moons'):p.n+' · CLASSIFIED'})),...ships.filter(s=>!s.dead&&!s.gone&&s.sx!==undefined).map(s=>({o:s,txt:s.n+' · '+s.team+' · hull '+Math.max(0,Math.round(s.hp/s.hpMax*100))+'%'}))];
@@ -714,8 +725,8 @@ function actText(p){if(!p.pushed)return p.u?'Activity: checking GitHub…':'Acti
 function tick(dt){pfS+=dt;pfN++;if(pfN===120){if(!LOW&&pfS/pfN>.026)goLow();pfN=0;pfS=0}
   if(track){if(track.dead||track.gone||track.wout>.3){logMsg('Lost track of '+track.n,track.team);track=null;render()}else{const[sx,sy]=S(track.x,track.y),k=Math.min(1,dt*2.5);cam.px+=(W/2-sx)*k;cam.py+=(H*.5-sy)*k;cam.zoom+=(1.7-cam.zoom)*k;applyCam();shipT-=dt;if(shipT<=0){shipT=.25;shipPanel()}}}
   hudT-=dt;if(hudT<=0){hudT=.5;const live2=ships.filter(s=>!s.dead&&!s.gone).length,now=new Date();hudEl.innerHTML='<span>Contacts <b>'+live2+'</b></span><span>Fighters <b>'+fighters.length+'</b></span><span>Planets <b>'+P.length+'</b></span>'+(sysName==='follows'?'<span>Followers <b>'+fmtK(P.reduce((a,p)=>a+Math.max(0,p.fw||0),0))+'</b></span>':'<span>Moons <b>'+P.reduce((a,p)=>a+p.b.length,0)+'</b></span>')+(sysName==='stars'?'<span>Stargazers <b>'+fmtK(P.reduce((a,p)=>a+(p.sg||0),0))+'</b></span>':'')+'<span>Local <b>'+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'</b></span>'+pathHud()}}
-function goLow(){LOW=true;window.DPRS=1;disk.length=Math.floor(disk.length*.5);stars.length=Math.floor(stars.length*.55);size()}
-if(innerWidth<700||(navigator.hardwareConcurrency||8)<=4)goLow();
+function goLow(boot){LOW=true;window.DPRS=1;disk.length=Math.floor(disk.length*.5);stars.length=Math.floor(stars.length*.55);if(!boot)size()}
+if(innerWidth<700||(navigator.hardwareConcurrency||8)<=4)goLow(true);
 logMsg('Sensors online','');
 launch(true);launch(true);if(reduce){for(let i=0;i<240;i++)step(1/30)}else{for(let i=0;i<90;i++)step(1/30)}
 const ro=new ResizeObserver(size);ro.observe(cv);
@@ -742,7 +753,7 @@ const ro=new ResizeObserver(size);ro.observe(cv);
   if(flash>0){wx.fillStyle='rgba(235,245,255,'+flash+')';wx.fillRect(0,0,ww,wh)}
   if(ph!=='done')raf=requestAnimationFrame(frame)}
  raf=requestAnimationFrame(frame);
- document.getElementById('engage').addEventListener('click',e=>{e.stopPropagation();if(ph!=='idle')return;if(sndOn){if(!AC)soundOn();else AC.resume()}gate.classList.add('go');
+ document.getElementById('engage').addEventListener('click',e=>{e.stopPropagation();if(ph!=='idle')return;engaged=true;v3go();if(sndOn){if(!AC)soundOn();else AC.resume()}gate.classList.add('go');
   if(reduce){gate.classList.add('off');ph='done';toast('Arrived: Ramnet Lab system');return}ph='spool';t0=performance.now();spool()})}
 const fmtK=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'k':n>=1e3?(n/1e3).toFixed(1)+'k':String(n);
 const LANGC={Python:'#5aa0e6',TypeScript:'#4f9bff',JavaScript:'#f1e05a',Rust:'#dea584',Go:'#3fd5ff','C++':'#f34b7d',C:'#a8b9cc',Swift:'#ff7a50',Java:'#e8a33d',Shell:'#89e051',Ruby:'#ff5d6c',Kotlin:'#a97bff','Jupyter Notebook':'#f2a65a',HTML:'#ff7f50',Lua:'#7f8cff'};
@@ -1015,6 +1026,43 @@ async function liveRepos(){try{const gh='https://api.github.com/',r=await fetch(
    const b=await fetch(gh+'repos/Ramnet-Lab/'+x.name+'/branches?per_page=100');if(b.ok){const names=(await b.json()).map(y=>String(y.name));if(names.length)np.b=names}
    spawn(np,true);HOME.push(np);if(sysName==='home'){P.push(np);toast(np.n+' entered orbit')}}
   buildStations();render()}catch(e){}}
+// 3D view: "Ramnets Universe" by ghzgod (github.com/ghzgod/ramnets-universe), a WebGPU Kerr black hole
+// you can fly around, shown in this top section only. It runs in an iframe, so its full-window engine,
+// keys, pointer lock and audio stay inside this viewport, and the browser stops it when it scrolls out
+// of view. While it shows, the 2D sim here is paused. Until the visitor clicks it, a transparent shield
+// sits on top so the mouse wheel scrolls the page; the shield comes back when the pointer leaves.
+// Messages for his ?embed=1 mode: we send ramnet:select {repo}, ramnet:pause and ramnet:resume;
+// he sends ramnet:ready (first frame drawn), ramnet:selected {repo} and ramnet:nogpu.
+const V3O='https://ghzgod.github.io',V3U=V3O+'/ramnets-universe/?embed=1&mode=explore',v3b=document.getElementById('v3b'),simEl=document.querySelector('.sim'),stageEl=document.querySelector('.stage'),coarse=matchMedia('(pointer: coarse)').matches;
+const V3TXT='Every planet is a Ramnet Lab project, orbiting a spinning black hole that your GPU ray traces live. '+(coarse?'Tap the view to fly; tap outside it to scroll again.':'Click the view to fly (keys at bottom left); move the pointer off it to scroll the page.');
+let engaged=false,v3ok=false,v3want=false,v3ready=false,v3on=false,v3req=false,v3f=null,v3s=null,v3st='';
+function v3post(type,x){if(v3f&&v3f.contentWindow)v3f.contentWindow.postMessage(Object.assign({type},x),V3O)}
+function v3label(){v3b.textContent=!v3want?'3D view':v3ready?'2D view':'Loading 3D…'}
+function v3drop(){v3ok=v3want=v3ready=false;if(v3f){v3f.remove();v3s.remove();v3f=v3s=null}}
+function v3go(){if(!v3ok||!v3want||!engaged||v3f||v3req)return;v3req=true;
+ fetch(V3U,{method:'HEAD',cache:'no-store'}).then(r=>{if(!r.ok||!v3ok)return;
+  v3f=document.createElement('iframe');v3f.className='v3f warm';v3f.title='Ramnets Universe: Ramnet Lab in 3D, a spinning black hole you can fly around';
+  v3f.allow='autoplay; fullscreen';v3f.setAttribute('sandbox','allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-popups-to-escape-sandbox');
+  v3s=document.createElement('div');v3s.className='v3s';v3s.hidden=true;v3s.innerHTML='<span>'+(coarse?'Tap':'Click')+' to fly</span>';
+  v3s.addEventListener('pointerdown',e=>{e.preventDefault();v3s.hidden=true;v3f.focus()});
+  v3f.addEventListener('load',()=>setTimeout(()=>{v3ready=true},3000),{once:true});
+  v3f.src=V3U;const vig=stageEl.querySelector('.vig');stageEl.insertBefore(v3f,vig);stageEl.insertBefore(v3s,vig)}).catch(()=>{}).finally(()=>{v3req=false})}
+function v3sync(){const home=sysName==='home',on=v3want&&v3ready&&home&&jumpT<0,st=[v3ok&&home,on,v3want,v3ready,!!v3f].join();if(st===v3st)return;v3st=st;
+ v3b.hidden=!(v3ok&&home);v3label();if(v3f){v3f.classList.toggle('on',on);v3f.classList.toggle('warm',v3want&&!v3ready)}
+ if(on===v3on)return;v3on=on;simEl.classList.toggle('v3',on);if(v3s)v3s.hidden=!on;
+ if(on)headP.textContent=V3TXT;else sysText();
+ if(droneG&&AC)droneG.gain.setTargetAtTime(on?0:.22,AC.currentTime,on?.3:.8);
+ v3post(on?'ramnet:resume':'ramnet:pause')}
+function v3pick(){const p=P[sel];if(v3on&&p&&p.repo&&p.u)v3post('ramnet:select',{repo:p.repo})}
+v3b.addEventListener('click',e=>{e.stopPropagation();v3want=!v3want;try{localStorage.setItem('rl:view',v3want?'3d':'2d')}catch(err){}v3go()});
+addEventListener('message',e=>{if(!v3f||e.source!==v3f.contentWindow||e.origin!==V3O)return;const d=e.data||{};
+ if(d.type==='ramnet:ready')v3ready=true;else if(d.type==='ramnet:nogpu')v3drop();
+ else if(d.type==='ramnet:selected'&&typeof d.repo==='string'&&sysName==='home'){const i=P.findIndex(p=>p.repo===d.repo);if(i>=0&&i!==sel){sel=i;mapFocus=i;render()}}});
+// the pointer is back over this page (events over the iframe never reach it): re-arm the shield and take the keyboard back
+const v3out=e=>{if(v3on&&v3s&&v3s.hidden&&e.target!==v3s){v3s.hidden=false;if(document.activeElement===v3f)v3f.blur()}};
+addEventListener('pointermove',v3out,{passive:true});addEventListener('pointerdown',v3out,true);
+(async()=>{try{const a=navigator.gpu&&await navigator.gpu.requestAdapter();if(!a)return;v3ok=true;let pref=null;try{pref=localStorage.getItem('rl:view')}catch(err){}
+ v3want=pref?pref==='3d':!reduce&&!coarse;v3go()}catch(err){}})();
 liveRepos();
 render();requestAnimationFrame(loop);
 }

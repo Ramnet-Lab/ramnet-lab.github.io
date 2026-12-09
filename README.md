@@ -41,3 +41,13 @@ Black-hole systems show a spinning (Kerr) black hole with spin a = 0.9, computed
 - **What falls out:** the D-shaped, off-centre shadow, the thin photon ring, the far side of the disk arching over the top, the lensed star field and the Einstein ring all come from the ray tracing, not from drawing.
 - **Each frame:** only the lookups and lighting are redone, with four map samples blended per pixel. The disk's turbulence shears with each radius's orbital speed.
 - **Fallback:** without float render targets, a live Schwarzschild (non-spinning) ray tracer is used instead.
+
+### 3D view
+
+On browsers with WebGPU, the top section shows [Ramnets Universe](https://github.com/ghzgod/ramnets-universe) by ghzgod: the same projects as planets around a Kerr black hole you can fly through. It runs from his site in an iframe (an embedded page) that covers only the top section, so its keys, pointer and sound stay inside that view.
+
+- **When it shows:** after Engage, at home only. Phones, reduced-motion settings and browsers without WebGPU start on the 2D view. The 2D view / 3D view button switches, and the choice is remembered.
+- **The 2D sim** pauses while the 3D view shows, and resumes when you switch back or travel to another system.
+- **Scrolling:** until you click (or tap) the view, a clear layer on top lets the mouse wheel scroll the page. Moving the pointer off the view brings the layer back.
+- **Off screen:** the browser stops drawing the 3D view when it is hidden or scrolled out of sight.
+- **Messages:** the page talks to his `?embed=1` mode with `postMessage`. It sends `ramnet:select {repo}` when you pick a station, plus `ramnet:pause` and `ramnet:resume`. It listens for `ramnet:ready` (first frame drawn), `ramnet:selected {repo}` (opens that project's card here) and `ramnet:nogpu` (falls back to 2D). Until `ramnet:ready` arrives, the view fades in 3 s after the iframe loads.
