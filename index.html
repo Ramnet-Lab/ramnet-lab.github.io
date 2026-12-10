@@ -355,7 +355,7 @@ function showCard(n){gSel=n||null;gFollow=!!n;if(!n){galCard.hidden=true;return}
 galC.addEventListener('pointerdown',e=>{const b=galC.getBoundingClientRect();gDrag={x:e.clientX,y:e.clientY,gx:gc.x,gy:gc.y,m:0};galC.setPointerCapture(e.pointerId)});
 galC.addEventListener('pointermove',e=>{const b=galC.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,Z=Math.min(GW,GHt)/2*.86*gc.z;
  if(gDrag){gDrag.m=Math.max(gDrag.m,Math.hypot(e.clientX-gDrag.x,e.clientY-gDrag.y));if(gDrag.m>4){gFollow=false;gc.x=gDrag.gx-(e.clientX-gDrag.x)/Z;gc.y=gDrag.gy-(e.clientY-gDrag.y)/Z;galC.style.cursor='grabbing';return}}
- gHover=galPick(x,y);galC.style.cursor=gHover?'pointer':'grab';if(gHover)prefetch(gHover.k)});
+ gHover=galPick(x,y);galC.style.cursor=gHover?'pointer':'grab'});
 galC.addEventListener('pointerup',e=>{const b=galC.getBoundingClientRect();if(gDrag&&gDrag.m<=4)showCard(galPick(e.clientX-b.left,e.clientY-b.top));gDrag=null;galC.style.cursor='grab'});
 galC.addEventListener('pointerleave',()=>{gHover=null});
 function gZoom(f,cx2,cy2){const Z=Math.min(GW,GHt)/2*.86*gc.z,ax=cx2===undefined?GW/2:cx2,ay=cy2===undefined?GHt/2:cy2,wx=gc.x+(ax-GW/2)/Z,wy=gc.y+(ay-GHt/2)/Z;gc.z=Math.min(GZMAX,Math.max(.6,gc.z*f));const Z2=Math.min(GW,GHt)/2*.86*gc.z;gc.x=wx-(ax-GW/2)/Z2;gc.y=wy-(ay-GHt/2)/Z2}
