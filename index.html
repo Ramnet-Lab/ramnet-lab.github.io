@@ -346,7 +346,7 @@ function galUpdate(g){const old=new Map(GN.map(n=>[n.id,n])),sel=gSel&&gSel.id,n
  if(sel)gSel=GN.find(n=>n.id===sel)||null;if(add&&old.size)toast('Galaxy map: '+add+' new system'+(add===1?'':'s')+' charted, '+GN.filter(n=>!n.sp).length+' in all')}
 setInterval(()=>{if(document.hidden)return;fetch('/graph.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(g=>{if(g&&g.accounts&&g.repos&&(!GRAPH||g.built!==GRAPH.built)){galUpdate(g);deckN();v3post('ramnet:graph',{built:g.built})}}).catch(()=>{})},120000);
 const PAL=['#ff7ab6','#7fd0ff','#c3e66e','#ffb347','#b39dff','#5fe3c0','#ff8f6b'];
-async function liveRepos(){try{const gh='https://api.github.com/',r=await fetch(gh+'users/Ramnet-Lab/repos?per_page=100&sort=created');if(!r.ok)return;const repos=await r.json(),known=new Set(HOME.map(p=>p.repo));
+async function liveRepos(){try{const gh='https://browser.ultronb.com/gh/',r=await fetch(gh+'users/Ramnet-Lab/repos?per_page=100&sort=created');if(!r.ok)return;const repos=await r.json(),known=new Set(HOME.map(p=>p.repo));
   for(const x of repos){if(x.fork||x.private||x.name.toLowerCase()==='ramnet-lab.github.io')continue;const p=HOME.find(q=>q.repo===x.name);
    if(p){if(!p.u){p.u=String(x.html_url);if(x.description)p.d=String(x.description)}p.pushed=new Date(x.pushed_at).getTime();try{const cm=await fetch(gh+'repos/Ramnet-Lab/'+x.name+'/commits?per_page=1');if(cm.ok){const j=await cm.json();if(j[0])p.last=String(j[0].commit.message).split('\n')[0].slice(0,90)}}catch(e){}const b=await fetch(gh+'repos/Ramnet-Lab/'+x.name+'/branches?per_page=100');if(b.ok){const names=(await b.json()).map(y=>String(y.name));if(names.length)p.b=names}continue}
    if(new Date(x.created_at)<new Date('2026-12-05T00:00:00Z'))continue;
