@@ -4,79 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ramnet Lab</title>
+<meta name="description" content="Ramnet Lab: a 3D universe of GitHub projects. Fly around a spinning black hole where each planet is a project and its moons are branches, and follow wormholes to connected developers.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* VOICE occasion: a personal portfolio as a night-sky instrument, quiet and precise
-   IDEA an observatory sim of a black hole; every planet is a project you can grab and throw
-   PICTURE full-width canvas: lensed starfield, tilted accretion disk, ten planets on real orbits
-   COLOUR deep space #06050c, hot disk white-orange, each project its own planet hue
-   TYPE Sora 600/700 display + Inter text
-   LAYOUT laptop: sim fills first screen, title top-left, the 3D view's holo HUD shows project cards; phone: title, sim, then the grid */
-:root{color-scheme:dark;--bg:#06050c;--ink:#ece9f5;--dim:#a39fb6;--line:#24203a;--panel:rgba(14,12,26,.82);--hot:#ffb36b}
+/* the page is the 3D view: the gate first, then the view fills the whole window with nothing below it */
+:root{color-scheme:dark;--bg:#06050c;--ink:#ece9f5;--line:#24203a;--panel:rgba(14,12,26,.82);--hot:#ffb36b}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
 h1,h2,h3{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
-a{color:var(--ink)}
-.sim{position:relative;height:min(100svh,900px);min-height:520px;overflow:hidden}
-.head{position:absolute;left:max(4vw,16px);top:max(3vw,16px);max-width:min(30em,80vw);pointer-events:none}
-.head h1{font-size:clamp(34px,5vw,52px);font-weight:700}
-.head p{margin:.6em 0 0;color:var(--dim);max-width:26em}
-.ctl{position:absolute;right:max(4vw,16px);top:max(3vw,16px);display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-button,.chip{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer}
+button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer}
 button:hover{border-color:#4a4370}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
-.dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 12px currentColor;background:currentColor}
-.link{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
-.toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+button:focus-visible,a:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.sim{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow:hidden}
+.stage{position:absolute;inset:0;background:#06050c}
+.ctl{position:absolute;right:max(4vw,16px);top:max(3vw,16px);z-index:2;display:flex;gap:8px}
+.ctl button{border-radius:0;border:1px solid rgba(255,154,60,.4);background:rgba(10,8,18,.8);color:#ffe2c4;font:600 14px Sora,Inter,sans-serif;letter-spacing:.03em;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.ctl button:hover{background:rgba(255,154,60,.18);border-color:#ff9a3c}
+.toast{position:absolute;left:50%;top:22%;z-index:2;transform:translateX(-50%);background:var(--panel);border:1px solid rgba(255,154,60,.5);color:#ffe2c4;padding:8px 18px;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
-.band{padding:clamp(28px,4vw,64px) max(4vw,16px)}
-.band>h2{font-size:clamp(28px,3.4vw,40px);max-width:1240px;margin:0 auto 24px}
-.cic{--am:#ff9a3c;--amd:color-mix(in srgb,var(--am) 35%,transparent);background:radial-gradient(80% 60% at 50% 0,#0b1424,#05070d 70%);border-top:1px solid var(--amd);padding:clamp(28px,4vw,56px) max(4vw,16px)}
-.cic-in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:240px minmax(0,1fr) 300px;grid-template-areas:'head head head' 'gal gal gal' 'st map ro';gap:16px}
-.cic-head{grid-area:head}.cic-head h2{font-size:clamp(28px,3.4vw,40px);color:var(--am)}.cic-head p{margin:.4em 0 0;color:var(--dim)}
-.cic-head .cic-n b{color:var(--am);font-variant-numeric:tabular-nums}
-.stations{grid-area:st;display:flex;flex-direction:column;gap:8px}
-.st{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border:1px solid var(--amd);background:linear-gradient(90deg,color-mix(in srgb,var(--am) 8%,transparent),transparent);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
-.st:hover,.st[aria-pressed=true]{background:linear-gradient(90deg,color-mix(in srgb,var(--am) 26%,transparent),color-mix(in srgb,var(--am) 6%,transparent));border-color:var(--am)}
-.st:focus-visible{outline:2px solid var(--am);outline-offset:2px}
-.st b{font:600 15px Sora,Inter,sans-serif;color:#ffe2c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st small{font-size:13px;color:var(--am);white-space:nowrap}
-.st i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
-.mapwrap{grid-area:map;position:relative;min-height:520px;border:1px solid var(--amd);background:#03060b;overflow:hidden}
-.mapwrap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
-.mapwrap::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,154,60,.05) 0 1px,transparent 1px 3px)}
-#sysview{position:absolute;right:12px;top:12px;z-index:1;color:var(--am);border-color:var(--amd);background:rgba(5,8,14,.8)}
-.galwrap{grid-area:gal;position:relative;height:min(78vh,780px);min-height:440px;border:1px solid var(--amd);background:#02040a;overflow:hidden}
-.galwrap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
-.galwrap::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(185,166,255,.035) 0 1px,transparent 1px 3px)}
-.galhud{position:absolute;right:12px;top:12px;z-index:1;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 24px)}
-.galhud button,.galhud select{min-height:40px;border-radius:0;padding:0 12px;color:var(--am);border:1px solid var(--amd);background:rgba(5,8,14,.88);font:600 14px Sora,Inter,sans-serif}
-.galhud select{max-width:12em}
-.galcard{position:absolute;left:12px;top:12px;z-index:1;width:min(320px,calc(100% - 24px));padding:14px 16px;background:rgba(8,8,16,.93);border:1px solid rgba(160,130,255,.5);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
-.galcard[hidden]{display:none}
-.galwrap::before{content:attr(data-zh);position:absolute;right:10px;bottom:10px;z-index:5;padding:3px 8px;background:rgba(8,8,16,.85);border:1px solid rgba(255,154,60,.45);color:#ffe2c4;font:600 12px Inter,sans-serif;pointer-events:none;opacity:0;transition:opacity .2s}
-.galwrap.zh::before{opacity:1}
-.galcard h3{font-size:22px;color:#ffe2c4;overflow-wrap:anywhere}.galcard p{margin:.35em 0;color:var(--dim);font-size:14px}.galcard .cl{color:#ffcf9a;font-size:13px}.galcard .fq{color:#b9a6ff;font-variant-numeric:tabular-nums}.galcard ul{margin:6px 0;padding-left:18px;font-size:13px;color:var(--dim)}
-.galcard .jbtn:disabled{opacity:.55;cursor:default}
-#gallbl{z-index:1}
-@media(max-width:600px){.galcard{top:auto;bottom:40px}.galhud select{max-width:9em}}
-.maplbl{position:absolute;left:14px;bottom:12px;z-index:1;font-size:13px;color:var(--am)}
-.readout{grid-area:ro;border:1px solid var(--amd);padding:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--am) 10%,transparent),transparent 40%)}
-.readout h3{font-size:24px;color:#ffe2c4}.readout p{margin:.5em 0;color:var(--dim);font-size:15px}
-.readout dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:12px 0;font-size:14px}.readout dt{color:var(--am)}.readout dd{margin:0;overflow-wrap:anywhere}
-.readout ul{margin:6px 0 10px;padding-left:18px;font-size:14px;color:var(--dim)}
-@media(max-width:960px){.cic-in{grid-template-columns:minmax(0,1fr);grid-template-areas:'head' 'gal' 'st' 'map' 'ro'}.galwrap{height:min(120vw,620px)}.stations{flex-direction:row;overflow-x:auto;padding-bottom:4px}.st{flex:none;min-width:190px}.mapwrap{min-height:min(90vw,460px)}}
-footer{border-top:1px solid var(--line);color:var(--dim);font-size:14px}
-footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
-@media(max-width:600px){
-.sim{height:auto;min-height:0;display:flex;flex-direction:column}
-.head{position:static;padding:20px 16px 0;max-width:none}
-.stage{position:relative;height:min(78vw,460px)}
-.ctl{position:static;justify-content:flex-start;padding:10px 16px 0}
-}
-@media(min-width:601px){.stage{position:absolute;inset:0}}
-@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.5))}
+.v3f{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
+.v3f.warm{visibility:visible;transition:none;pointer-events:none}
+.v3f.on{visibility:visible;opacity:1;transition:opacity .9s}
+.v3m{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#ffe2c4;font:500 15px Inter,sans-serif;pointer-events:none}
+.v3m[hidden]{display:none}
+@media(min-width:601px){.v3m{place-items:end start;text-align:left;padding:0 0 max(3vw,16px) max(4vw,16px)}.v3m span{max-width:min(26em,calc(100vw - 480px))}}
+.v3k{position:absolute;right:max(4vw,16px);bottom:max(3vw,16px);z-index:2;min-height:44px;padding:0 20px;border-radius:0;border:1px solid rgba(255,154,60,.4);background:rgba(10,8,18,.7);color:#ffe2c4;font:600 14px Sora,Inter,sans-serif;letter-spacing:.06em;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.v3k:hover{background:rgba(255,154,60,.18);border-color:#ff9a3c}
+.v3k[hidden]{display:none}
+/* phone, upright: the view's own buttons hold the top right and bottom right, so Skip and Home sit top left */
+@media(max-width:600px){.v3k,.ctl{left:16px;right:auto;top:max(16px,env(safe-area-inset-top));bottom:auto}}
+/* the opening and a cockpit screen zoom: the Home button steps aside, and the loading note hides during the opening */
+.ctl{transition:opacity .5s}
+.sim.opening .v3m{visibility:hidden}
+.sim.opening .ctl,.sim.zoom .ctl{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s,visibility 0s .4s}
+@media(prefers-reduced-motion:reduce){.toast,.ctl,.sim.opening .ctl,.sim.zoom .ctl{transition:none}}
+/* the page's title and summary are for screen readers and crawlers only: no text sits over the view */
+.sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.nojs{position:fixed;inset:0;z-index:60;display:grid;place-items:center;margin:0;padding:24px;text-align:center;color:#ffe2c4}
 /* the gate: the landing screen while the 3D view loads behind it. The introduction scrolls; the dock with the
    calibration line and Engage stays pinned at the bottom, so Engage is always one tap away */
 .gate{position:fixed;inset:0;z-index:50;color:#ece9f5;background:radial-gradient(120% 70% at 50% 118%,rgba(255,130,40,.2),rgba(120,60,30,.06) 45%,transparent 70%),radial-gradient(70% 50% at 50% -10%,rgba(90,80,170,.14),transparent 70%),#020208;transition:opacity .6s,visibility 0s .6s}
@@ -106,422 +73,96 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 28
 .gate button:hover{background:rgba(255,154,60,.28)}
 @media(max-width:600px){.gs{padding-top:44px;padding-bottom:250px}.intro hr{margin:24px 0 26px}.dock{gap:14px;padding-top:112px}.cal{font-size:12px;letter-spacing:.1em;text-wrap:balance}}
 @media(prefers-reduced-motion:reduce){.gate{transition:none}.intro>*,.cal .ell i,.cal .bar::after{animation:none}.cal .bar::after{display:none}}
-/* the page's title and blurb stay for screen readers only: the 3D view carries no overlaid text top left */
-.sim .head{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-/* v3 HUD: ship-console frames */
-.ctl button{border-radius:0;border:1px solid rgba(255,154,60,.4);background:rgba(10,8,18,.8);color:#ffe2c4;font:600 14px Sora,Inter,sans-serif;letter-spacing:.03em;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
-.ctl button:hover{background:rgba(255,154,60,.18);border-color:#ff9a3c}
-.ctl button[aria-pressed=true]{color:#ff9a3c}
-.head h1{color:#ffe2c4}
-.act{font-size:13px;color:#ffcf9e;margin:6px 0}
-.toast{border-radius:0;border-color:rgba(255,154,60,.5);color:#ffe2c4}
-.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.5))}
-.redact{line-height:1.9}.redact span{display:inline-block;height:.95em;background:#000;border:1px solid #4a0a0e;margin:0 6px 0 0;vertical-align:middle}
-.stamp{display:inline-block;margin:6px 0 4px;padding:3px 10px;border:2px solid #ff3b47;color:#ff3b47;font:700 14px Sora,Inter,sans-serif;letter-spacing:.14em;transform:rotate(-3deg)}
-.brief{color:#ffb0b0;font-size:14px}
-.readout h3{display:flex;align-items:center;gap:10px}
-.readout .dot{width:12px;height:12px}
-.jbtn{display:block;margin:8px 0 2px;min-height:40px;border-radius:0;border:1px solid rgba(160,130,255,.6);background:rgba(120,100,255,.14);color:#e4dcff;font:600 14px Sora,Inter,sans-serif;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
-.jbtn:hover{background:rgba(120,100,255,.3);border-color:#b9a6ff}
-.av{width:40px;height:40px;border-radius:50%;flex:none;box-shadow:0 0 12px rgba(150,200,255,.55)}
-.v3f{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
-.v3f.warm{visibility:visible;transition:none;pointer-events:none}
-.v3f.on{visibility:visible;opacity:1;transition:opacity .9s}
-.v3s{position:absolute;inset:0;cursor:pointer;touch-action:pan-y;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(3vw,16px)}
-.v3s[hidden]{display:none}
-.v3s span{background:var(--panel);border:1px solid rgba(255,154,60,.5);color:#ffe2c4;padding:8px 18px;font:500 14px Inter,sans-serif;pointer-events:none}
-.stage{background:#06050c}
-.v3m{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#ffe2c4;font:500 15px Inter,sans-serif;pointer-events:none}
-.v3m[hidden]{display:none}
-/* the head over the view: a soft dark scrim fading out from the top-left corner, so the title reads over the bright
-   cockpit cabin as well as over dark space; it sits inside .head, so it fades with it (opening, screen zoom) */
-@media(min-width:601px){.head{isolation:isolate;text-shadow:0 1px 2px rgba(4,3,10,.75),0 0 18px rgba(4,3,10,.55)}
-.head::before{content:'';position:absolute;z-index:-1;left:calc(-1*max(4vw,16px));top:calc(-1*max(3vw,16px));width:calc(100% + max(4vw,16px) + 14em);height:calc(100% + max(3vw,16px) + 7em);pointer-events:none;background:radial-gradient(farthest-side at 0 0,rgba(4,3,10,.8),rgba(4,3,10,.68) 50%,rgba(4,3,10,.34) 76%,transparent)}
-.head p{color:#c9c4dc}}
-.sim .head,.sim .ctl{transition:opacity .5s}
-.sim.opening .v3m,.sim.opening .v3s span{visibility:hidden}
-@media(min-width:601px){.sim.zoom .head,.sim.zoom .ctl{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s,visibility 0s .4s}}
-@media(min-width:601px){.sim.opening .head,.sim.opening .ctl{opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}}
-.v3k{position:absolute;right:max(4vw,16px);bottom:max(3vw,16px);z-index:2;border-radius:0;border:1px solid rgba(255,154,60,.4);background:rgba(10,8,18,.7);color:#ffe2c4;font:600 14px Sora,Inter,sans-serif;letter-spacing:.06em;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
-.v3k:hover{background:rgba(255,154,60,.18);border-color:#ff9a3c}
-.v3k[hidden]{display:none}
-@media(prefers-reduced-motion:reduce){.sim .head,.sim .ctl,.sim.opening .head,.sim.opening .ctl,.sim.zoom .head,.sim.zoom .ctl{transition:none}}
-@media(min-width:601px){.v3m{place-items:end start;text-align:left;padding:0 0 max(3vw,16px) max(4vw,16px)}.v3m span{max-width:min(26em,calc(100vw - 480px))}}
 </style>
 </head>
 <body>
 <div class="gate" id="gate"><div class="gs"><article class="intro" aria-labelledby="gate-h"><h1 style="--i:0">Ramnet Lab system</h1><h2 id="gate-h" style="--i:1">A System of Systems</h2><hr style="--i:2"><p style="--i:3">Everything is connected. Not as a slogan, as a structure. Cells form organs, organs form bodies, bodies form families and cities and nations, and all of it is wrapped around one small world, circling one ordinary star, in a galaxy of four hundred billion. Every layer is a system, and every system is made of systems. Pull on any thread and the whole weave answers.</p><p style="--i:4">Code is one of those layers. It is the youngest, and maybe the most honest, because it keeps a record. Every repository is a body of work with mass and history. Every fork is a world that broke away to orbit something new. Every follow is a line of gravity between two people who may never meet. Stars gather like light. Commits pulse like weather. Taken together, GitHub is not a website. It is a map of how millions of minds lean on one another.</p><p style="--i:5">So I drew it the way I see it: as a galaxy. Each account is a system with its own sun. Repositories are planets, sized by what they have gathered and lit by how recently they moved. The people we follow are wormholes, real routes to their systems, and from theirs to the next, until there is no edge, only more connection.</p><p style="--i:6">This ship is the instrument for reading it. Its stations do what a crew would: navigation charts the routes, comms listens to the signal traffic, survey scans the worlds, the archive keeps their lineage, and science measures what cannot be seen directly. Nothing here is invented. Every body, link and pulse is drawn from the live record of real people building real things.</p><p class="coda" style="--i:7">We share one galaxy over our heads. We share this one too. Engage, and see where you are connected.</p></article></div><div class="dock"><p class="cal" id="gcal" role="status"><span><span class="calt">Calibrating and aligning with the wormhole</span><span class="ell" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span><span class="bar" aria-hidden="true"></span></p><button id="engage" type="button">Engage</button></div></div>
 <script>/* focus starts on Engage; autofocus would also scroll the introduction to its end */document.getElementById('engage').focus({preventScroll:true})</script>
-<section class="sim" aria-label="Black hole simulation of projects">
+<noscript><style>.gate{display:none}</style><p class="nojs">Ramnet Lab is a 3D universe of GitHub projects. It needs JavaScript and a browser with WebGPU.</p></noscript>
+<main class="sim" aria-label="Ramnet Lab in 3D">
+  <div class="head sr"><h1>Ramnet Lab</h1><p>Ramnet Lab: a 3D universe of GitHub projects. Fly a ship around a spinning black hole that your GPU ray traces live: each planet is a Ramnet Lab project and its moons are its branches. Wormholes lead to the systems of the developers it is connected with.</p></div>
   <div class="stage"><div class="v3m" id="v3m" role="status"><span>Loading the 3D view…</span></div><div class="vig"></div><div class="toast" id="toast" role="status"></div><button class="v3k" id="v3k" type="button" hidden aria-label="Skip the opening">Skip ›</button></div>
-  <div class="head"><h1>Ramnet Lab</h1><p>Eight projects in orbit around a spinning black hole. Each planet is a project and its moons are branches.</p></div>
   <div class="ctl"><button id="home" type="button" hidden>⌂ Home</button></div>
-</section>
-<section class="cic" aria-label="Science deck">
- <div class="cic-in">
-  <header class="cic-head"><h2>Science deck</h2><p>Pick a station to bring its project up on the galaxy map.</p><p class="cic-n" id="cicN" hidden></p></header>
-  <div class="galwrap"><canvas id="gal" aria-label="Galaxy chart: every charted system with its planets, linked by wormhole lanes. Select a system to read about it and travel there."></canvas><div class="galhud"><select id="galsel" aria-label="Find a system"></select><button id="ghere" type="button">You are here</button><button id="gzin" type="button" aria-label="Zoom in">+</button><button id="gzout" type="button" aria-label="Zoom out">−</button><button id="gfit" type="button">Fit</button></div><article class="galcard" id="galcard" hidden aria-live="polite"></article><span class="maplbl" id="gallbl">Charting the galaxy…</span></div>
-  <nav class="stations" id="stations" aria-label="Projects"></nav>
-  <div class="mapwrap"><canvas id="map" aria-label="Top-down map of the project system. Select a station to zoom to its planet."></canvas><button id="sysview" type="button">System view</button><span class="maplbl" id="maplbl">Ramnet system · full survey</span></div>
-  <article class="readout" id="readout" aria-live="polite"></article>
- </div>
-</section>
-<footer class="band"><div><a class="link" href="https://github.com/Ramnet-Lab">github.com/Ramnet-Lab</a></div></footer>
+</main>
 <script>
 {
 const P=[
-{n:'The Grid',repo:'BlakeGPT',b:['main','deploy','ad-auth-data-access','feat/admin-fine-tuning'],c:'#3fd5ff',s:1.35,r:6.2,e:.05,d:'Full-stack AI assistant with retrieval-augmented answers: a streaming chat over your own documents, backed by PostgreSQL and a Chroma vector store.',t:['FastAPI','React','RAG','PostgreSQL','Chroma'],u:''},
-{n:'Claim Jumper',repo:'claim-jumper',b:['main'],c:'#f2c14e',s:1.1,r:8.1,e:.08,d:'Nevada gold and mineral prospecting map that stacks geology, geophysics, Sentinel-2 alteration, terrain wetness and BLM claim status to find open ground worth chasing.',t:['MapLibre GL','Flask','Docker','Public data'],u:'https://github.com/Ramnet-Lab/claim-jumper'},
-{n:'ArcTan',repo:'ArcTan',b:['horizon-only-terrain-strip'],c:'#e8a87c',s:.9,r:4.4,e:.04,d:'Terrain horizon analysis: pick a point and see the skyline the land makes around it, with bearing, horizon angle, peak distance and elevation on hover.',t:['Python','FastAPI','Terrain'],u:''},
-{n:'S2M',repo:'s2m',b:['main','rust'],c:'#9fd36a',s:.95,r:10.1,e:.06,d:'Sensor fusion in Rust: correlates bearings from several sensor nodes so each target becomes one fused track, then publishes it to downstream systems.',t:['Rust','Sensor fusion','Tracking'],u:''},
-{n:'PrivateI',repo:'PrivateI',b:['main'],c:'#a98bff',s:.95,r:7.1,e:.1,d:'Drop in PDFs, Word files or images and the people, places and events inside them become a graph you can click through. Runs entirely on the Mac.',t:['Local LLM','Knowledge graph','Docker'],u:'https://github.com/Ramnet-Lab/PrivateI'},
-{n:'vLLMForge',repo:'vLLMForge',b:['main','feat/llamacpp-engine','fix/gemma4-training-compat'],c:'#ff5d6c',s:1,r:11.4,e:.05,d:'Orchestrate, tune and ablate LLMs across one machine or a cluster: vLLM serving, Hugging Face pulls and Unsloth QLoRA under one memory budget.',t:['vLLM','QLoRA','Unsloth'],u:'https://github.com/Ramnet-Lab/vLLMForge'},
-{n:'ARES',repo:'ARES',b:['x','x'],c:'#ff3b47',s:.9,r:9.1,e:.05,d:'Classified.',t:[],u:''},
-{n:'KCX',repo:'KCX',b:['main','feat/contract-bidding','feat/service-contracts'],c:'#35c9a5',s:.9,r:12.4,e:.06,d:'Kestrel Commodities Exchange: a player-driven market for Star Citizen that fuses per-terminal price data and charts with a player order board, plus a bazaar for ships and crafted goods.',t:['Market data','Order book','Auctions'],u:'https://github.com/Ramnet-Lab/KCX'}];
-const TSC=.25,GM=40,SH=2.6;
-const toastEl=document.getElementById('toast');
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let sel=0,hi=-1,tPrev=performance.now(),toastT=0,clock=0;
-let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-let VRC=30;const ORB=r=>4.8+Math.max(0,r-4.8)*2.1,VR=30,PSZ=1.35;function spawn(p,fade){if(p.ro===undefined)p.ro=ORB(p.r);const a=rnd()*Math.PI*2,v=Math.sqrt(GM/p.ro)*(1+p.e);p.x=p.ro*Math.cos(a);p.y=p.ro*Math.sin(a);p.vx=-v*Math.sin(a);p.vy=v*Math.cos(a);p.fall=0;p.in=fade?0:1;p.trail=[];p.rmin=p.ro;p.rmax=p.ro}
-P.forEach(p=>{p.r*=1.2;spawn(p,false)});
-const HOME=P;let sysName='home';
+{n:'The Grid',repo:'BlakeGPT',b:['main','deploy','ad-auth-data-access','feat/admin-fine-tuning'],c:'#3fd5ff',d:'Full-stack AI assistant with retrieval-augmented answers: a streaming chat over your own documents, backed by PostgreSQL and a Chroma vector store.',t:['FastAPI','React','RAG','PostgreSQL','Chroma'],u:''},
+{n:'Claim Jumper',repo:'claim-jumper',b:['main'],c:'#f2c14e',d:'Nevada gold and mineral prospecting map that stacks geology, geophysics, Sentinel-2 alteration, terrain wetness and BLM claim status to find open ground worth chasing.',t:['MapLibre GL','Flask','Docker','Public data'],u:'https://github.com/Ramnet-Lab/claim-jumper'},
+{n:'ArcTan',repo:'ArcTan',b:['horizon-only-terrain-strip'],c:'#e8a87c',d:'Terrain horizon analysis: pick a point and see the skyline the land makes around it, with bearing, horizon angle, peak distance and elevation on hover.',t:['Python','FastAPI','Terrain'],u:''},
+{n:'S2M',repo:'s2m',b:['main','rust'],c:'#9fd36a',d:'Sensor fusion in Rust: correlates bearings from several sensor nodes so each target becomes one fused track, then publishes it to downstream systems.',t:['Rust','Sensor fusion','Tracking'],u:''},
+{n:'PrivateI',repo:'PrivateI',b:['main'],c:'#a98bff',d:'Drop in PDFs, Word files or images and the people, places and events inside them become a graph you can click through. Runs entirely on the Mac.',t:['Local LLM','Knowledge graph','Docker'],u:'https://github.com/Ramnet-Lab/PrivateI'},
+{n:'vLLMForge',repo:'vLLMForge',b:['main','feat/llamacpp-engine','fix/gemma4-training-compat'],c:'#ff5d6c',d:'Orchestrate, tune and ablate LLMs across one machine or a cluster: vLLM serving, Hugging Face pulls and Unsloth QLoRA under one memory budget.',t:['vLLM','QLoRA','Unsloth'],u:'https://github.com/Ramnet-Lab/vLLMForge'},
+{n:'ARES',repo:'ARES',b:['x','x'],c:'#ff3b47',d:'Classified.',t:[],u:''},
+{n:'KCX',repo:'KCX',b:['main','feat/contract-bidding','feat/service-contracts'],c:'#35c9a5',d:'Kestrel Commodities Exchange: a player-driven market for Star Citizen that fuses per-terminal price data and charts with a player order board, plus a bazaar for ships and crafted goods.',t:['Market data','Order book','Auctions'],u:'https://github.com/Ramnet-Lab/KCX'}];
+const toastEl=document.getElementById('toast');let toastT=0;
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2200)}
-let fitSig='';function fitSys(){const sg=P.length+'';if(sg===fitSig)return;fitSig=sg;let m=0;for(const p of P)m=Math.max(m,(p.ro||ORB(p.r))*(1+2*p.e));VRC=Math.max(VR,m*1.08)}
-function step(dt){fitSys();for(const p of P){
-  if(p.in<1)p.in=Math.min(1,p.in+dt*1.5);
-  const n=6,h=dt*TSC/n;for(let i=0;i<n;i++){const r2=p.x*p.x+p.y*p.y,r=Math.sqrt(r2),L=p.x*p.vy-p.y*p.vx,f=-GM/r2*(1+3*L*L/(r2*900))/r;p.vx+=f*p.x*h;p.vy+=f*p.y*h;p.x+=p.vx*h;p.y+=p.vy*h}
-  const r=Math.hypot(p.x,p.y);p.rmin=Math.min(p.rmin,r);p.rmax=Math.max(p.rmax,r);
-  if(r<SH*1.05||r>VRC*1.45)spawn(p,true)}}
-function loop(now){const dt=Math.min(.05,(now-tPrev)/1000);tPrev=now;clock+=dt;v3sync();if(!reduce)step(dt);drawMap(dt);requestAnimationFrame(loop)}
-// the deck's readout shows sel; hi is the station lit for the planet whose holo card is open in the 3D view (-1: none)
-function render(){if(sysName==='home')readout()}
-function hiSync(){stEl.querySelectorAll('.st').forEach((b,i)=>b.setAttribute('aria-pressed',i===hi))}
-const stEl=document.getElementById('stations'),mc=document.getElementById('map'),mx=mc.getContext('2d'),ro2=document.getElementById('readout'),mlbl=document.getElementById('maplbl');
-function buildStations(){stEl.innerHTML=P.map((p,i)=>'<button class="st" type="button" aria-pressed="false" style="--c:'+(p.u?p.c:'#ff3b47')+'"><i></i><b></b><small></small></button>').join('');
-stEl.querySelectorAll('.st').forEach((b,i)=>{b.querySelector('b').textContent=P[i].n;b.querySelector('small').textContent=P[i].star?'★ '+fmtK(P[i].sg):P[i].fol?(P[i].org?'Organization':'Developer'):P[i].u?P[i].b.length+(P[i].b.length===1?' moon':' moons'):'Classified';b.addEventListener('click',()=>pickSt(i,true))});}
-// a station (or the deck's map) picks a project: the deck reads it out and the 3D view centres it and opens its holo card
-function pickSt(i,scroll){sel=i;mapFocus=i;hi=i;render();if(scroll&&v3f)simEl.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});v3pick()}
-buildStations();
-let mapFocus=-1,MW=1,MH=1,mdpr=1;const mcam={x:0,y:0,z:1};
-function msize(){const b=mc.getBoundingClientRect();mdpr=Math.min(devicePixelRatio||1,2);MW=b.width;MH=b.height;mc.width=MW*mdpr|0;mc.height=MH*mdpr|0}
-const mro=new ResizeObserver(msize);mro.observe(mc);
-document.getElementById('sysview').addEventListener('click',()=>{mapFocus=-1;mlbl.textContent=sysLbl()});
-function readout(){const p=P[sel];if(!p)return;ro2.innerHTML='<h3></h3><p></p><dl><dt>Orbit</dt><dd class="o"></dd><dt>Stack</dt><dd class="s"></dd><dt>Access</dt><dd class="a"></dd></dl><dt style="color:var(--am);font-size:14px">Moons (branches)</dt><ul></ul>'+(p.u?'<a class="link" target="_blank" rel="noopener"></a>':'');
-  ro2.querySelector('h3').textContent=p.n;ro2.querySelector('p').textContent=p.d;ro2.querySelector('.o').textContent=((p.rmin+p.rmax)/2).toFixed(1)+' horizon radii';ro2.querySelector('.s').textContent=p.t.join(', ');ro2.querySelector('.a').textContent=p.u?'Public repository':'Private repository';
-  ro2.querySelector('ul').innerHTML=p.b.map(()=>'<li></li>').join('');ro2.querySelectorAll('li').forEach((l,j)=>l.textContent=p.b[j]);const a=ro2.querySelector('a');if(a){a.href=p.u;a.textContent='Code on GitHub →'}
-  hiSync();if(mapFocus>=0)mlbl.textContent='Tracking '+p.n+' · '+p.b.length+(p.b.length===1?' moon':' moons')}
-function drawMap(dt){drawGal();if(MW<2)return;const B=Math.min(MW,MH)/2/VRC,f=mapFocus>=0?P[mapFocus]:null,tz=f?3.4:1,tx=f&&!f.fall?f.x:0,ty=f&&!f.fall?f.y:0,k=Math.min(1,dt*3);
-  mcam.x+=(tx-mcam.x)*k;mcam.y+=(ty-mcam.y)*k;mcam.z+=(tz-mcam.z)*k;const Z=B*mcam.z,M=(x,y)=>[MW/2+(x-mcam.x)*Z,MH/2+(y-mcam.y)*Z];
-  mx.setTransform(mdpr,0,0,mdpr,0,0);mx.fillStyle='#03060b';mx.fillRect(0,0,MW,MH);const am='255,154,60';
-  const step=mcam.z>2?1:2,x0=Math.floor((mcam.x-MW/2/Z)/step)*step,y0=Math.floor((mcam.y-MH/2/Z)/step)*step;mx.strokeStyle='rgba('+am+',.07)';mx.lineWidth=1;mx.beginPath();
-  for(let gx=x0;gx<mcam.x+MW/2/Z;gx+=step){const[a]=M(gx,0);mx.moveTo(a,0);mx.lineTo(a,MH)}for(let gy=y0;gy<mcam.y+MH/2/Z;gy+=step){const[,b]=M(0,gy);mx.moveTo(0,b);mx.lineTo(MW,b)}mx.stroke();
-  const[hx,hy]=M(0,0);{mx.strokeStyle='rgba('+am+',.18)';mx.lineWidth=Math.max(1,(10.5-2.9)*Z);mx.beginPath();mx.arc(hx,hy,6.7*Z,0,7);mx.stroke();
-  mx.fillStyle='#000';mx.beginPath();mx.arc(hx,hy,SH*Z,0,7);mx.fill()}mx.strokeStyle='rgba('+am+',.9)';mx.lineWidth=1.5;mx.beginPath();mx.arc(hx,hy,SH*Z,0,7);mx.stroke();
-  mx.font='500 13px Inter,sans-serif';
-  P.forEach((p,i)=>{const r=Math.hypot(p.x,p.y);mx.setLineDash([4,6]);mx.strokeStyle='rgba('+am+','+(i===mapFocus?.55:.2)+')';mx.lineWidth=1;mx.beginPath();mx.arc(hx,hy,r*Z,0,7);mx.stroke();mx.setLineDash([]);
-   if(p.fall>0)return;const[x,y]=M(p.x,p.y),pr=Math.max(4,.38*p.s*Z);mx.fillStyle=p.u?p.c:'#ff3b47';mx.beginPath();mx.arc(x,y,pr,0,7);mx.fill();
-   p.b.slice(0,7).forEach((_,j)=>{const mr=.75+j*.38,ma=clock*(1.5/(1+j*.45))+j*2.1+i;if(mcam.z>1.8){mx.strokeStyle='rgba('+am+',.18)';mx.beginPath();mx.arc(x,y,mr*Z,0,7);mx.stroke()}const[a,b]=[x+mr*Z*Math.cos(ma),y+mr*Z*Math.sin(ma)];mx.fillStyle='#ffe2c4';mx.beginPath();mx.arc(a,b,Math.max(1.5,pr*.25),0,7);mx.fill();
-    if(i===mapFocus&&mcam.z>2.4&&p.u){mx.fillStyle='rgba('+am+',.95)';mx.fillText(p.b[j],a+6,b+4)}});
-   mx.fillStyle=i===mapFocus?'#ffe2c4':'rgba('+am+',.85)';mx.fillText(p.n,x+pr+6,y-pr-2);
-   if(i===mapFocus){const R=pr+10+Math.sin(clock*4)*2,c=9;mx.strokeStyle='#ffe2c4';mx.lineWidth=1.5;mx.beginPath();for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){mx.moveTo(x+sx*R,y+sy*(R-c));mx.lineTo(x+sx*R,y+sy*R);mx.lineTo(x+sx*(R-c),y+sy*R)}mx.stroke()}});}
-mc.addEventListener('click',e=>{const b=mc.getBoundingClientRect(),cx2=e.clientX-b.left,cy2=e.clientY-b.top,Z=Math.min(MW,MH)/2/VRC*mcam.z;let best=-1,bd=28;P.forEach((p,i)=>{const d=Math.hypot(MW/2+(p.x-mcam.x)*Z-cx2,MH/2+(p.y-mcam.y)*Z-cy2);if(d<bd){bd=d;best=i}});if(best>=0)pickSt(best,false)});
-function zHint(el){if(!el)return;el.dataset.zh=(/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl')+' + scroll to zoom';el.classList.add('zh');clearTimeout(el._zh);el._zh=setTimeout(()=>el.classList.remove('zh'),1100)}
-function classified(el,p){const bars=n=>Array.from({length:n},()=>'<span style="width:'+(2+Math.random()*6).toFixed(1)+'em"></span>').join('');
-  el.innerHTML='<h2><span class="dot" style="color:#ff3b47"></span><span class="nm"></span></h2><div class="stamp">CLASSIFIED</div><p class="redact">'+bars(9)+'</p><dl><dt>Stack</dt><dd class="redact">'+bars(2)+'</dd><dt>Branches</dt><dd class="redact">'+bars(1)+'</dd><dt>Status</dt><dd>Active, clearance required</dd></dl><p class="brief">Details are classified. Contact Ramnet Lab for a briefing.</p><a class="link" href="https://github.com/Ramnet-Lab" target="_blank" rel="noopener">Contact Ramnet Lab →</a>';
-  el.querySelector('.nm').textContent=p.n}
-const readout0=readout;readout=function(){const p=P[sel];if(p&&!p.u){classified(ro2,p);if(mapFocus>=0)mlbl.textContent='Tracking '+p.n+' · classified';hiSync();return}readout0();if(p){const d=document.createElement('p');d.className='act';d.textContent=actText(p);ro2.append(d)}};
-function actText(p){if(!p.pushed)return p.u?'Activity: checking GitHub…':'Activity: private repository, not shown';const d=(Date.now()-p.pushed)/864e5,ago=d<1?'today':d<2?'yesterday':Math.round(d)+' days ago';return 'Last push '+ago+(p.last?': '+p.last:'')+(d<2?' · surface storms':d<14?' · city lights':'')}
-for(let i=0;i<(reduce?240:90);i++)step(1/30);
-// the gate's Engage click is the user activation that lets the 3D view's music start; the view itself
-// loads hidden behind the gate (v3go) and plays its opening scene once it is revealed
 // the gate's calibration line settles once the view behind it has drawn its first frame
 function gcalOk(){const c=document.getElementById('gcal');if(c.classList.contains('ok'))return;c.classList.add('ok');c.querySelector('.calt').textContent='Aligned with the wormhole'}
-{const gate=document.getElementById('gate');document.getElementById('engage').addEventListener('click',e=>{e.stopPropagation();if(engaged)return;engaged=true;gate.classList.add('off');v3go()})}
-const fmtK=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'k':n>=1e3?(n/1e3).toFixed(1)+'k':String(n);
-const LANGC={Python:'#5aa0e6',TypeScript:'#4f9bff',JavaScript:'#f1e05a',Rust:'#dea584',Go:'#3fd5ff','C++':'#f34b7d',C:'#a8b9cc',Swift:'#ff7a50',Java:'#e8a33d',Shell:'#89e051',Ruby:'#ff5d6c',Kotlin:'#a97bff','Jupyter Notebook':'#f2a65a',HTML:'#ff7f50',Lua:'#7f8cff'};
-const SUNS=[['#fffcef','#ffe59a','#ffb54d','#f07a28','255,205,120','255,160,70','255,200,120'],['#ffffff','#dcecff','#8fc3ff','#4a7fe0','170,205,255','110,160,255','190,215,255'],['#fff4f0','#ffc2a8','#ff7a5a','#b8302a','255,150,120','255,90,60','255,140,110'],['#fbf6ff','#e6d4ff','#b48cff','#6a3fd0','200,170,255','150,110,255','210,190,255'],['#f4fff9','#c9ffe6','#6fe3b4','#1f9c74','170,255,215','90,220,170','180,255,220'],['#fffdf6','#fff0c8','#ffd27a','#e0902a','255,220,150','255,180,90','255,215,150']];
-const SYS={home:{name:'Ramnet Lab system',short:'Home',dc:'255,150,80',sun:['','','','','255,154,60','255,120,40','']}};
-const hashN=s=>[...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0;
-const ROOTL='Ramnet-Lab',AVI={},VISITED=new Set([ROOTL]);let GRAPH=null;
-const acct=l=>(GRAPH&&GRAPH.accounts[l])||null;
-const keyOf=l=>l===ROOTL?'home':'acct:'+l;
-const isBHk=k=>k==='home'||(k.startsWith('acct:')&&(Math.imul(hashN('bh:'+k.slice(5).toLowerCase()),2654435761)>>>16)%100<5);
-function getSys(k){if(SYS[k])return SYS[k];const l=k.slice(5),C=SUNS[hashN(l)%SUNS.length];return SYS[k]={name:'@'+l+' system',short:'@'+l,login:l,dc:C[4],sun:C}}
-const safeAv=u=>typeof u==='string'&&u.startsWith('https://avatars.githubusercontent.com/');
-function avImg(l){if(AVI[l]!==undefined)return AVI[l];const a=acct(l);if(!a||!safeAv(a.av))return AVI[l]=null;const im=new Image();im.src=a.av+(a.av.includes('?')?'&':'?')+'s=160';return AVI[l]=im}
-const trimD=d0=>d0.length>180?d0.slice(0,d0.lastIndexOf(' ',177))+'…':d0;
-const headH=document.querySelector('.head h1'),headP=document.querySelector('.head p'),homeB=document.getElementById('home'),stWrap=document.getElementById('stations'),cicP=document.querySelector('.cic-head p'),CP0=cicP.textContent;
-function sysLbl(){return 'Ramnet Lab system · full survey'}
-// the 3D view says which system it shows (ramnet:arrived); the stations, readout and map are for the home system only
-function sysText(){const home=sysName==='home',l=home?ROOTL:sysName.slice(5),a=acct(l)||{};homeB.hidden=home;
- headH.textContent=home?'Ramnet Lab':'@'+l;headP.textContent=home?V3TXT:(a.name?a.name+'. ':'')+(a.bio?trimD(String(a.bio).trim()).replace(/([^.!?…])$/,'$1.')+' ':'')+'@'+l+'’s GitHub account as a star system: its repos are planets, their branches are moons. Home takes you back to Ramnet Lab.';
- stWrap.hidden=ro2.hidden=!home;cicP.textContent=home?CP0:'You are visiting @'+l+'’s system in the 3D view. The stations below come back when you return home.';
- hi=-1;if(home)render();mlbl.textContent=sysLbl();if(gSel)showCard(gSel)}
-// travel to another system in the 3D view: k is 'home' or 'acct:<login>'
-let v3pend=null;
-function travel(k){simEl.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});if(k===sysName)return;
- const m=k==='home'?{type:'ramnet:home'}:{type:'ramnet:travel',login:k.slice(5)};if(!v3f){toast(v3ok?'The 3D view is still starting':'The 3D view needs WebGPU');if(v3ok)v3pend=m;return}
- if(!v3ready||!v3on||v3op===1){v3pend=m;if(v3op===1)v3post('ramnet:skip');return}v3zoom(false);v3post(m.type,m.login?{login:m.login}:undefined);toast(k==='home'?'Heading home…':'Entering wormhole to @'+k.slice(5)+'…')}
-let LANES=null,GL=[],GN=[],GE=[],gHover=null,gSel=null,galOn=false,GW=1,GHt=1,gdpr=1,gDrag=null;const gc={x:0,y:0,z:1},galC=document.getElementById('gal'),gx=galC.getContext('2d'),galLb=document.getElementById('gallbl'),galCard=document.getElementById('galcard'),galSel=document.getElementById('galsel');
-const GST=Array.from({length:260},()=>({x:Math.random(),y:Math.random(),b:.15+Math.random()*.5,z:Math.random()<.1?1.6:1}));
-new ResizeObserver(()=>{const b=galC.getBoundingClientRect();gdpr=Math.min(devicePixelRatio||1,2);GW=b.width;GHt=b.height;galC.width=GW*gdpr|0;galC.height=GHt*gdpr|0;galLast=0}).observe(galC);
-new IntersectionObserver(es=>{galOn=es[0].isIntersecting}).observe(galC);
-const curId=()=>sysName.startsWith('acct:')?sysName.slice(5):sysName==='home'?ROOTL:sysName;
-const nodeName=n=>n.sp?getSys(n.k).name:n.id===ROOTL?'Ramnet Lab':'@'+n.l;
-const isLocked=k=>k==='home'||SCANNED.has(k);
-function galLbl(){const m=GN.filter(n=>n.k!=='home'&&SCANNED.has(n.k)).length;galLb.textContent=GN.length?GN.length+' systems charted · '+m+' signatures locked · drag to pan, ⌘ or Ctrl + scroll to zoom, click a system':'Charting the galaxy…'}
-const COMC=['255,154,60','185,166,255','90,230,200','255,120,150','120,190,255','240,220,110','160,240,120','255,170,220','140,150,255','220,140,90','110,220,240','250,200,160'];let GC=[],GMUT=new Set(),GLABZ=1.8,GZMAX=7,GNNM=.05,GVER=0,GMOV=false,gFollow=false;const GTC=.62,GTS=.78,GROT=reduce?0:2*Math.PI/600;let GNM=null;
-const gTops=n=>n.sp?[]:(n.a.top||[]).map(f=>GRAPH.repos[f]).filter(Boolean);
-const gCol=n=>{const C=n.bh?'255,170,90':getSys(n.k).sun[4],f=VISITED.has(n.id)?1.25:isLocked(n.k)?1:.8;return C.split(',').map(q=>Math.min(1,q/255*f))};
-function layoutGalaxy(){const A=GRAPH.accounts,ids=Object.keys(A),ix={},pre=ids.every(l=>typeof A[l].x==='number');
- GN=ids.map((l,i)=>{ix[l]=i;const a=A[l],s=hashN(l)%628/100,d=.15+Math.min(a.depth||0,4)*.4;return{id:l,k:keyOf(l),l,a,x:pre?a.x:Math.cos(s)*d,y:pre?a.y*GTC+(a.z||0)*GTS:Math.sin(s)*d,vx:0,vy:0,r:Math.min(17,1.5+Math.pow(a.fw||0,.25)*.6+Math.sqrt(a.fi||0)*.15),bh:isBHk(keyOf(l)),br:Math.max(.12,Math.min(1,Math.log10((a.rp||0)+1)/2.4)),ph:hashN(l)%100/16,c:a.c===undefined?0:a.c,dx:pre?a.x:undefined,dy:pre?a.y:undefined,dz:a.z||0}});
- const rt=GN[ix[ROOTL]];for(const[id,nm,dx]of[['stars','Starred',-.05],['follows','Following',.05]]){ix[id]=GN.length;GN.push({id,k:id,l:id,sp:nm,a:{depth:0,follows:[],top:[]},x:rt.x+dx,y:rt.y+.05,dx:pre?rt.dx+dx:undefined,dy:pre?rt.dy+.05/GTC:undefined,dz:rt.dz,vx:0,vy:0,r:3,ph:1.3,c:-1})}
- GE=[];for(const n of GN)for(const t of n.a.follows||[])if(ix[t]!==undefined&&t!==n.id)GE.push([ix[n.id],ix[t]]);
- const es=new Set(GE.map(([i,j])=>i+'|'+j));GMUT=new Set(GE.filter(([i,j])=>es.has(j+'|'+i)).map(([i,j])=>i+'|'+j));
- if(!pre){for(let it=0;it<400;it++){for(let i=0;i<GN.length;i++)for(let j=i+1;j<GN.length;j++){const a=GN[i],b=GN[j],dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+1e-4,f=.0016/d2;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f}
-  for(const[i,j]of GE){const a=GN[i],b=GN[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1e-3,f=(d-(a.id===ROOTL?.45:.3))*.03;a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f}
-  for(const n of GN){if(n.id===ROOTL){n.x=n.y=n.vx=n.vy=0;continue}n.vx*=.82;n.vy*=.82;n.x+=n.vx;n.y+=n.vy}}
- const R=Math.max(...GN.map(n=>Math.hypot(n.x,n.y)))||1;for(const n of GN){n.x/=R;n.y/=R}}
- {let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const n of GN){x0=Math.min(x0,n.x);x1=Math.max(x1,n.x);y0=Math.min(y0,n.y);y1=Math.max(y1,n.y)}const mx=(x0+x1)/2,my=(y0+y1)/2,sc=Math.max((x1-x0)/2/1.35,(y1-y0)/2)||1;for(const n of GN){n.x=(n.x-mx)/sc;n.y=(n.y-my)/sc}GNM=pre?{mx,my,sc}:null}
- GPIV=GN.filter(n=>!n.sp).reduce((m,n)=>(n.a.fw||0)>(m.a.fw||0)?n:m,GN[0]);{const rr=GN.map(n=>Math.hypot(n.x-GPIV.x,n.y-GPIV.y)).sort((a,b)=>a-b);GRM=rr[rr.length>>1]||.5}
- GN.filter(n=>!n.sp).sort((a,b)=>(b.a.fi||0)-(a.a.fi||0)||(b.a.fw||0)-(a.a.fw||0)).forEach((n,i)=>n.rank=i);
- const cm=new Map();for(const n of GN){if(n.sp)continue;let o=cm.get(n.c);if(!o)cm.set(n.c,o={c:n.c,ns:[]});o.ns.push(n)}
- GC=[...cm.values()].filter(o=>o.ns.length>=4).map(o=>{const m=o.ns.length,x=o.ns.reduce((s,n)=>s+n.x,0)/m,y=o.ns.reduce((s,n)=>s+n.y,0)/m,r=Math.sqrt(o.ns.reduce((s,n)=>s+(n.x-x)**2+(n.y-y)**2,0)/m)||.05,hub=o.ns.reduce((h,n)=>n.rank<h.rank?n:h);return{c:o.c,x,y,r,n:m,hub}}).sort((a,b)=>b.n-a.n).slice(0,COMC.length);
- GC.forEach((o,i)=>{o.col=COMC[i];for(const n of cm.get(o.c).ns)n.cl=o});
- GC.forEach(o=>o.ns=cm.get(o.c).ns);for(const o of cm.values())if(o.ns.length>=3&&!o.ns[0].cl){const hub=o.ns.reduce((h,n)=>n.rank<h.rank?n:h);for(const n of o.ns)n.cl={hub}}
- {const cs=.02,gr=new Map(),key=(x,y)=>Math.floor(x/cs)+','+Math.floor(y/cs);for(const n of GN){const k=key(n.x,n.y);(gr.get(k)||gr.set(k,[]).get(k)).push(n)}
-  for(const n of GN){let b=1/0;const cx=Math.floor(n.x/cs),cy=Math.floor(n.y/cs);for(let ring=1;ring<40&&b===1/0;ring++)for(let i=cx-ring;i<=cx+ring;i++)for(let j=cy-ring;j<=cy+ring;j++)for(const m of gr.get(i+','+j)||[])if(m!==n){const d=Math.hypot(m.x-n.x,m.y-n.y);if(d<b)b=d}n.nn=Math.min(b,.2)}
-  const nns=GN.map(n=>n.nn).sort((a,b)=>a-b);GNNM=nns[nns.length>>1]||.05}
- gTree();
- GLABZ=1.8*Math.max(1,Math.sqrt(GN.length/70));GZMAX=Math.max(7,GLABZ*1.6,.12/GNNM);
- LANES=new Map();GL=[];const fol=new Set(GE.map(([i,j])=>GN[i].k+'|'+GN[j].k)),has=(a,b)=>(LANES.get(a)||new Set()).has(b)||fol.has(a+'|'+b)||fol.has(b+'|'+a),add=(a,b)=>{if(!LANES.has(a))LANES.set(a,new Set());LANES.get(a).add(b)};let lsd=hashN('lanes')||1;const lr=()=>(lsd=lsd*16807%2147483647)/2147483647;
- GN.forEach((n,i)=>{let c=0,tries=0;while(c<2&&tries++<40){const j=Math.floor(lr()*GN.length),m=GN[j];if(m===n||has(n.k,m.k))continue;add(n.k,m.k);add(m.k,n.k);GL.push([i,j]);c++}});
- const opts=[...GN].sort((a,b)=>(a.sp?0:a.id===ROOTL?-1:1)-(b.sp?0:b.id===ROOTL?-1:1)||nodeName(a).localeCompare(nodeName(b)));
- const hubs=GN.filter(n=>n.rank<15).sort((a,b)=>a.rank-b.rank);galSel.innerHTML='<option value="">Find a system…</option><optgroup label="Most connected"></optgroup><optgroup label="All systems"></optgroup>';const og=galSel.querySelectorAll('optgroup'),mk=(n,t)=>{const o=document.createElement('option');o.value=n.id;o.textContent=t;return o};
- for(const n of hubs)og[0].appendChild(mk(n,nodeName(n)+' · '+(n.a.fi||0)+' links'));for(const n of opts)og[1].appendChild(mk(n,nodeName(n)));GVER++;galLbl()}
-galSel.addEventListener('change',()=>{const n=GN.find(q=>q.id===galSel.value);if(n){gc.x=n.wx===undefined?n.x:n.wx;gc.y=n.wy===undefined?n.y:n.wy;gc.z=Math.max(gc.z,2.4);showCard(n)}});
-let galLast=0;function drawGal(){if(GW<2)return;const t=performance.now()/1000;if(!galOn&&t-galLast<1)return;galLast=t,c=gx;c.setTransform(gdpr,0,0,gdpr,0,0);const GG=window.GalGL&&GalGL.ok;if(GG)c.clearRect(0,0,GW,GHt);else{c.fillStyle='#02040a';c.fillRect(0,0,GW,GHt)}
- if(!GG)for(const s of GST){c.fillStyle='rgba(220,225,255,'+s.b+')';c.fillRect((((s.x-gc.x*.08)%1)+1)%1*GW,(((s.y-gc.y*.08)%1)+1)%1*GHt,s.z,s.z)}
- if(GN.length)gWorld(t);if(gFollow&&gSel&&gSel.wx!==undefined){const k=reduce?1:.12;gc.x+=(gSel.wx-gc.x)*k;gc.y+=(gSel.wy-gc.y)*k}if(!GN.length){c.fillStyle='#ff9a3c';c.font='500 15px Inter,sans-serif';c.fillText('Charting the galaxy…',20,36);return}
- const Z=Math.min(GW,GHt)/2*.86*gc.z,G=n=>[GW/2+(n.wx-gc.x)*Z,GHt/2+(n.wy-gc.y)*Z],cur=curId(),am='255,154,60',zs=Math.sqrt(gc.z);if(GG)GalGL.frame({GN,GE,GL,GMUT,gc,Z,zs,GW,GHt,dpr:gdpr,ver:GVER,mov:GMOV,col:gCol,piv:GPIV,mul:GN.length>200?.75:1,t:reduce?0:t,tops:gTops,lc:LANGC});
- if(!GG)for(const o of GC){const[x,y]=G(o),rr=Math.max(30,o.r*Z*1.5),g=c.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,'rgba('+o.col+',.1)');g.addColorStop(1,'rgba('+o.col+',0)');c.fillStyle=g;c.beginPath();c.arc(x,y,rr,0,7);c.fill()}
- if(GPIV&&GSPIN){for(const o of[gSel,gHover]){if(!o||!o.par)continue;const[pX,pY]=G(o.par),[qx,qy]=gPos(o,t),[px0,py0]=gPos(o.par,t),r=Math.hypot(qx-px0,qy-py0)*Z;c.strokeStyle='rgba(255,226,196,.13)';c.lineWidth=1;c.setLineDash([2,6]);c.beginPath();c.arc(pX,pY,r,0,7);c.stroke();c.setLineDash([])}}
- const hotN=n=>n.id===cur||n===gSel||n===gHover,dim=Math.min(1,90/GE.length*4);
- c.lineWidth=1;c.setLineDash([1,6]);c.strokeStyle='rgba(90,230,200,'+(.16*Math.max(.35,dim))+')';c.beginPath();for(const[i,j]of GG?[]:GL){const a=GN[i],b=GN[j];if(hotN(a)||hotN(b))continue;const[x1,y1]=G(a),[x2,y2]=G(b);c.moveTo(x1,y1);c.lineTo(x2,y2)}c.stroke();
- c.strokeStyle='rgba(90,230,200,.75)';c.beginPath();for(const[i,j]of GL){const a=GN[i],b=GN[j];if(!(hotN(a)||hotN(b)))continue;const[x1,y1]=G(a),[x2,y2]=G(b);c.moveTo(x1,y1);c.lineTo(x2,y2)}c.stroke();
- c.setLineDash([3,5]);c.strokeStyle='rgba('+am+','+(.13*Math.max(.4,dim))+')';c.beginPath();for(const[i,j]of GG?[]:GE){const a=GN[i],b=GN[j];if(hotN(a)||hotN(b)||GMUT.has(i+'|'+j)||GMUT.has(j+'|'+i))continue;const[x1,y1]=G(a),[x2,y2]=G(b);c.moveTo(x1,y1);c.lineTo(x2,y2)}c.stroke();
- c.setLineDash([]);c.strokeStyle='rgba(255,190,120,'+(.22*Math.max(.5,dim))+')';c.beginPath();for(const[i,j]of GG?[]:GE){if(i>j||!GMUT.has(i+'|'+j))continue;const a=GN[i],b=GN[j];if(hotN(a)||hotN(b))continue;const[x1,y1]=G(a),[x2,y2]=G(b);c.moveTo(x1,y1);c.lineTo(x2,y2)}c.stroke();
- for(let e=0;e<GE.length;e++){const[i,j]=GE[e],a=GN[i],b=GN[j];if(!(hotN(a)||hotN(b)))continue;const[x1,y1]=G(a),[x2,y2]=G(b),mu=GMUT.has(i+'|'+j);c.strokeStyle=mu?'rgba(255,214,150,.85)':'rgba(185,166,255,.7)';c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
-  if(!reduce){const u=(t*.25+e*.137)%1;c.fillStyle='rgba(225,215,255,.95)';c.beginPath();c.arc(x1+(x2-x1)*u,y1+(y2-y1)*u,1.7,0,7);c.fill()}}
- if(gc.z<GLABZ){c.font='600 13px Inter,sans-serif';c.textAlign='center';for(const o of GC.slice(0,5)){const[x,y]=G(o),lb='@'+o.hub.l+' cluster · '+o.n;c.lineWidth=3;c.strokeStyle='#02040a';c.strokeText(lb,x,y-Math.max(30,o.r*Z*1.1));c.fillStyle='rgba('+o.col+',.6)';c.fillText(lb,x,y-Math.max(30,o.r*Z*1.1))}c.textAlign='left';c.lineWidth=1}
- c.font='500 12px Inter,sans-serif';
- for(const n of GN){const[x,y]=G(n);n.sx=x;n.sy=y;if(x<-120||y<-120||x>GW+120||y>GHt+120)continue;const bk=n.born===undefined?1:Math.min(1,(t-n.born)/2);if(bk>=1)n.born=undefined;const C=n.bh?[0,0,0,0,'255,170,90']:getSys(n.k).sun,R=Math.min(n.r*1.3*zs*(GN.length>200?.75:1),Math.max(1,n.nn*Z*(GG?.3:.2)))*bk+.01,cap=Math.max(R*1.4,n.nn*Z*.5),vis=VISITED.has(n.id),lk=isLocked(n.k),focus=hotN(n);n.sr=R;if(bk<1){c.strokeStyle='rgba(255,226,196,'+(1-bk)+')';c.lineWidth=1.5;c.beginPath();c.arc(x,y,8+bk*30,0,7);c.stroke();c.lineWidth=1}
-  const br=n.br===undefined?.7:n.br,bf=.3+.7*br;if(!GG||focus){if(R<3&&!focus){c.fillStyle='rgba('+C[4]+','+(vis?.6:lk?.45:.25)*bf*1.3+')';c.beginPath();c.arc(x,y,Math.min(R*2,cap),0,7);c.fill()}else{const GR=Math.min(R*(2.2+1.8*br),cap),g=c.createRadialGradient(x,y,0,x,y,GR);g.addColorStop(0,'rgba('+C[4]+','+Math.min(1,(vis?.95:lk?.7:.42)*bf*1.25)+')');g.addColorStop(1,'rgba('+C[4]+',0)');c.fillStyle=g;c.beginPath();c.arc(x,y,GR,0,7);c.fill()}
-  c.fillStyle=n.bh?'#000':'rgba(255,255,255,'+(.45+.55*br)+')';c.beginPath();c.arc(x,y,Math.max(1.6,R*.7),0,7);c.fill();if(n.bh){c.strokeStyle='rgba(255,205,150,'+(.4+.6*br)+')';c.lineWidth=1.3;c.beginPath();c.arc(x,y,Math.max(2,R*.75),0,7);c.stroke();c.lineWidth=1}}
-  const tops=gTops(n);
-  if(focus||(!GG&&R>5))for(let k=0;k<tops.length;k++){const orr=R*1.7+k*R*.5,an=(reduce?0:t)*(.5/(1+k*.25))+k*2.4+n.ph,px=x+Math.cos(an)*orr,py=y+Math.sin(an)*orr*.55;
-   if(gc.z>1.6||focus){c.strokeStyle='rgba(255,255,255,'+(focus?.09:.04)+')';c.beginPath();c.ellipse(x,y,orr,orr*.55,0,0,7);c.stroke()}
-   if(!GG){c.fillStyle=LANGC[tops[k].lang]||'#c9c3dd';c.beginPath();c.arc(px,py,Math.max(1,R*.17),0,7);c.fill()}
-   if(gc.z>2.6&&focus){c.fillStyle='rgba(230,225,245,.8)';c.fillText(tops[k].n,px+5,py-3)}}
-  if(n.id===cur||n===gSel){const RR=R*1.9+6+(n.id===cur&&!reduce?Math.sin(t*4)*1.5:0),cc=7;c.strokeStyle=n.id===cur?'#ffe2c4':'#b9a6ff';c.lineWidth=1.5;c.beginPath();for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){c.moveTo(x+sx*RR,y+sy*(RR-cc));c.lineTo(x+sx*RR,y+sy*RR);c.lineTo(x+sx*(RR-cc),y+sy*RR)}c.stroke();c.lineWidth=1}
-  if(n.id===ROOTL||n.sp||gc.z>GLABZ||n.rank<(gc.z<GLABZ/2?10:24)||((n.a.depth||0)===1&&gc.z>GLABZ/2)||focus){const lb=nodeName(n),lx=x+R*1.2+6;c.lineWidth=3;c.strokeStyle='#02040a';c.strokeText(lb,lx,y+4);c.fillStyle=focus?'#ffe2c4':'rgba('+am+',.88)';c.fillText(lb,lx,y+4);
-   if(gc.z>1.4&&n.k!=='home'){const fq=lk?fmtF(sig(n.k).c):'signature unknown';c.strokeText(fq,lx,y+18);c.fillStyle=lk?'rgba(185,166,255,.9)':'rgba(160,155,180,.55)';c.fillText(fq,lx,y+18)}c.lineWidth=1}}}
-let GPIV=null,GRM=.5;const GSPIN=0;
-// each system orbits the most-followed account on its own circle; closer in turns a little faster
-function gRot(x,y,t){if(!GPIV||!GSPIN)return[x,y];const dx=x-GPIV.x,dy=y-GPIV.y,r=Math.hypot(dx,dy),a=t*GSPIN*Math.pow(GRM/Math.max(r,.04),.35),c=Math.cos(a),s2=Math.sin(a);return[GPIV.x+dx*c-dy*s2,GPIV.y+dx*s2+dy*c]}
-// nested orbits: cluster members orbit their cluster's hub, hubs orbit the most-followed developer; systems outside a cluster orbit their best-connected neighbour
-let GORD=[];const gRk=n=>n===GPIV?-1:n.id==='stars'?1e9:n.id==='follows'?1e9+1:n.rank;
-function gTree(){const nb=new Map(GN.map(n=>[n,[]]));for(const[i,j]of GE){nb.get(GN[i]).push(GN[j]);nb.get(GN[j]).push(GN[i])}
- for(const n of GN){n.par=null;n.kids=0;n.lv=undefined;if(n===GPIV)continue;if(n.cl){n.par=n.cl.hub===n?GPIV:n.cl.hub;continue}let best=null;for(const m of nb.get(n))if(gRk(m)<gRk(n)&&(!best||gRk(m)<gRk(best)))best=m;n.par=best||GPIV}
- const lv=n=>n.lv!==undefined?n.lv:(n.lv=n.par?lv(n.par)+1:0);for(const n of GN){lv(n);if(n.par)n.par.kids++}GORD=[...GN].sort((a,b)=>a.lv-b.lv)}
-// the disc turns about the core (most-followed developer at the disc origin), then is tilted and projected
-function gWorld(t){GMOV=!!(GNM&&GROT);const an=-GROT*t,ca=Math.cos(an),sa=Math.sin(an);
- for(const n of GN){if(!GNM||n.dx===undefined){if(n.ft!==undefined)GMOV=true;[n.wx,n.wy]=gPos(n,t);continue}
-  let dx=n.dx,dy=n.dy,dz=n.dz;if(n.ft!==undefined&&n.fd){const k=Math.min(1,(t-n.ft)/2.5),e=k*k*(3-2*k);if(k>=1){n.ft=undefined;n.fd=undefined}else{dx=n.fd[0]+(dx-n.fd[0])*e;dy=n.fd[1]+(dy-n.fd[1])*e;dz=n.fd[2]+(dz-n.fd[2])*e}}
-  n.cd=[dx,dy,dz];const rx=dx*ca-dy*sa,ry=dx*sa+dy*ca;n.wx=(rx-GNM.mx)/GNM.sc;n.wy=(ry*GTC+dz*GTS-GNM.my)/GNM.sc}
- for(const o of GC){let x=0,y=0;for(const n of o.ns){x+=n.wx;y+=n.wy}o.wx=x/o.ns.length;o.wy=y/o.ns.length}}
-function gPos(n,t){if(n.ft===undefined)return[n.x,n.y];const k=Math.min(1,(t-n.ft)/2.5),e=k*k*(3-2*k);if(k>=1)n.ft=undefined;return[n.fx+(n.x-n.fx)*e,n.fy+(n.y-n.fy)*e]}
-function galPick(x,y){let best=null,bd=18;for(const n of GN){if(n.sx===undefined)continue;const d=Math.hypot(n.sx-x,n.sy-y)-(n.sr||0);if(d<bd){bd=d;best=n}}return best}
-function showCard(n){gSel=n||null;gFollow=!!n;if(!n){galCard.hidden=true;return}galCard.hidden=false;const k=n.k,here=k===sysName,a=n.a,lk=isLocked(k);
- galCard.innerHTML='<h3></h3><p class="ow"></p><p class="cl"></p><p class="ds"></p><p class="fq"></p><ul></ul><button class="jbtn" type="button"></button>';
- galCard.querySelector('h3').textContent=nodeName(n);
- galCard.querySelector('.ow').textContent=n.sp?'':(a.name?a.name+' · ':'')+(a.org?'Organization':'Developer')+(a.fw?' · '+fmtK(a.fw)+' followers':'');
- galCard.querySelector('.cl').textContent=n.sp?'':[(a.fi||0)+' charted '+((a.fi||0)===1?'developer follows':'developers follow')+' them',n.rank<50?'#'+(n.rank+1)+' most connected':'',n.cl?'in @'+n.cl.hub.l+'’s cluster':''].filter(Boolean).join(' · ');
- galCard.querySelector('.ds').textContent=n.sp?(n.id==='stars'?'Repos Ramnet Lab starred most recently.':'The accounts Ramnet Lab follows.'):n.id===ROOTL?'Home: Ramnet Lab’s own projects around the black hole.':trimD(String(a.bio||''));
- galCard.querySelector('.fq').textContent=k==='home'?'Home signature, always locked':lk?'Signature '+fmtF(sig(k).c)+' · locked':'Signature unknown';
- const tops=n.sp||n.id===ROOTL?[]:(a.top||[]).map(f=>GRAPH.repos[f]).filter(Boolean).slice(0,4);galCard.querySelector('ul').innerHTML=tops.map(()=>'<li></li>').join('');galCard.querySelectorAll('li').forEach((li,i)=>li.textContent=tops[i].n+' · ★ '+fmtK(tops[i].sg));
- const b=galCard.querySelector('.jbtn');b.textContent=here?'You are here':'Jump →';b.disabled=here;b.addEventListener('click',()=>travel(k))}
-galC.addEventListener('pointerdown',e=>{const b=galC.getBoundingClientRect();gDrag={x:e.clientX,y:e.clientY,gx:gc.x,gy:gc.y,m:0};galC.setPointerCapture(e.pointerId)});
-galC.addEventListener('pointermove',e=>{const b=galC.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,Z=Math.min(GW,GHt)/2*.86*gc.z;
- if(gDrag){gDrag.m=Math.max(gDrag.m,Math.hypot(e.clientX-gDrag.x,e.clientY-gDrag.y));if(gDrag.m>4){gFollow=false;gc.x=gDrag.gx-(e.clientX-gDrag.x)/Z;gc.y=gDrag.gy-(e.clientY-gDrag.y)/Z;galC.style.cursor='grabbing';return}}
- gHover=galPick(x,y);galC.style.cursor=gHover?'pointer':'grab'});
-galC.addEventListener('pointerup',e=>{const b=galC.getBoundingClientRect();if(gDrag&&gDrag.m<=4)showCard(galPick(e.clientX-b.left,e.clientY-b.top));gDrag=null;galC.style.cursor='grab'});
-galC.addEventListener('pointerleave',()=>{gHover=null});
-function gZoom(f,cx2,cy2){const Z=Math.min(GW,GHt)/2*.86*gc.z,ax=cx2===undefined?GW/2:cx2,ay=cy2===undefined?GHt/2:cy2,wx=gc.x+(ax-GW/2)/Z,wy=gc.y+(ay-GHt/2)/Z;gc.z=Math.min(GZMAX,Math.max(.6,gc.z*f));const Z2=Math.min(GW,GHt)/2*.86*gc.z;gc.x=wx-(ax-GW/2)/Z2;gc.y=wy-(ay-GHt/2)/Z2}
-galC.addEventListener('wheel',e=>{if(!(e.metaKey||e.ctrlKey)){zHint(galC.closest('.galwrap'));return}e.preventDefault();const b=galC.getBoundingClientRect();gZoom(Math.exp(-e.deltaY*.0015),e.clientX-b.left,e.clientY-b.top)},{passive:false});
-document.getElementById('gzin').addEventListener('click',()=>gZoom(1.4));document.getElementById('gzout').addEventListener('click',()=>gZoom(1/1.4));
-document.getElementById('gfit').addEventListener('click',()=>{gFollow=false;[gc.x,gc.y]=GPIV?[GPIV.wx??GPIV.x,GPIV.wy??GPIV.y]:[0,0];gc.z=1});
-document.getElementById('ghere').addEventListener('click',()=>{const n=GN.find(q=>q.id===curId());if(n){gc.x=n.wx===undefined?n.x:n.wx;gc.y=n.wy===undefined?n.y:n.wy;gc.z=Math.max(gc.z,2.2);showCard(n)}});
-const SCANNED=new Set((()=>{try{return JSON.parse(localStorage.getItem('rl:scanned'))||[]}catch(e){return[]}})());
-function sig(k){let sd=hashN('sig:'+k)||1;const r=()=>(sd=sd*16807%2147483647)/2147483647;const d1=16+r()*44,d2=16+r()*44,c=60+r()*(1000-120-d1-d2);return{c,d:[0,d1,d1+d2],a:[1,.55+r()*.4,.55+r()*.4]}}
-const fmtF=v=>(1420+v*.85).toFixed(1)+' MHz';
-fetch('/graph.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(g=>{if(g&&g.accounts&&g.repos){GRAPH=g;layoutGalaxy();deckN()}}).catch(()=>{});
-function deckN(){const el=document.getElementById('cicN'),n=GRAPH&&GRAPH.accounts?Object.keys(GRAPH.accounts).length:0;v3gal();if(!el||!n)return;el.innerHTML='<b>'+n.toLocaleString('en-US')+'</b> systems in the galaxy';el.hidden=false}
-function galUpdate(g){const old=new Map(GN.map(n=>[n.id,n])),sel=gSel&&gSel.id,now=performance.now()/1000;GRAPH=g;layoutGalaxy();let add=0;
- for(const n of GN){const o=old.get(n.id);if(o){const[ox2,oy2]=gPos(o,now);n.fx=ox2;n.fy=oy2;n.ft=now;if(o.cd)n.fd=o.cd}else{n.born=now;add++}}
- if(sel)gSel=GN.find(n=>n.id===sel)||null;if(add&&old.size)toast('Galaxy map: '+add+' new system'+(add===1?'':'s')+' charted, '+GN.filter(n=>!n.sp).length+' in all')}
-setInterval(()=>{if(document.hidden)return;fetch('/graph.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(g=>{if(g&&g.accounts&&g.repos&&(!GRAPH||g.built!==GRAPH.built)){galUpdate(g);deckN();v3post('ramnet:graph',{built:g.built})}}).catch(()=>{})},120000);
+// the 3D view says which system it shows (ramnet:arrived); the hidden head names it for screen readers, and Home shows away from home
+const ROOTL='Ramnet-Lab',headH=document.querySelector('.head h1'),headP=document.querySelector('.head p'),HEAD0=headP.textContent,homeB=document.getElementById('home');let sysName='home';
+function sysText(){const home=sysName==='home',l=sysName.slice(5);homeB.hidden=home;
+ headH.textContent=home?'Ramnet Lab':'@'+l;headP.textContent=home?HEAD0:'@'+l+'’s GitHub account as a star system: its repos are planets, their branches are moons. Home takes you back to Ramnet Lab.'}
+function actText(p){if(!p.pushed)return p.u?'Activity: checking GitHub…':'Activity: private repository, not shown';const d=(Date.now()-p.pushed)/864e5,ago=d<1?'today':d<2?'yesterday':Math.round(d)+' days ago';return 'Last push '+ago+(p.last?': '+p.last:'')+(d<2?' · surface storms':d<14?' · city lights':'')}
+// live GitHub data for the home projects' holo cards: last push, last commit, branches, and projects launched since 2026-12-05
 const PAL=['#ff7ab6','#7fd0ff','#c3e66e','#ffb347','#b39dff','#5fe3c0','#ff8f6b'];
-async function liveRepos(){try{const gh='https://browser.ultronb.com/gh/',r=await fetch(gh+'users/Ramnet-Lab/repos?per_page=100&sort=created');if(!r.ok)return;const repos=await r.json(),known=new Set(HOME.map(p=>p.repo));
-  for(const x of repos){if(x.fork||x.private||x.name.toLowerCase()==='ramnet-lab.github.io')continue;const p=HOME.find(q=>q.repo===x.name);
+async function liveRepos(){try{const gh='https://browser.ultronb.com/gh/',r=await fetch(gh+'users/Ramnet-Lab/repos?per_page=100&sort=created');if(!r.ok)return;const repos=await r.json();
+  for(const x of repos){if(x.fork||x.private||x.name.toLowerCase()==='ramnet-lab.github.io')continue;const p=P.find(q=>q.repo===x.name);
    if(p){if(!p.u){p.u=String(x.html_url);if(x.description)p.d=String(x.description)}p.pushed=new Date(x.pushed_at).getTime();try{const cm=await fetch(gh+'repos/Ramnet-Lab/'+x.name+'/commits?per_page=1');if(cm.ok){const j=await cm.json();if(j[0])p.last=String(j[0].commit.message).split('\n')[0].slice(0,90)}}catch(e){}const b=await fetch(gh+'repos/Ramnet-Lab/'+x.name+'/branches?per_page=100');if(b.ok){const names=(await b.json()).map(y=>String(y.name));if(names.length)p.b=names}continue}
    if(new Date(x.created_at)<new Date('2026-12-05T00:00:00Z'))continue;
-   let rad=5;for(let k=0;k<40;k++){rad=(4.5+((k*2.17)%9))*1.2;if(HOME.every(q=>Math.abs(q.r-rad)>.55))break}
-   const np={pushed:new Date(x.pushed_at).getTime(),n:String(x.name),repo:x.name,b:['main'],c:PAL[HOME.length%PAL.length],s:.85,r:rad,e:.05,d:String(x.description||'A new project, just launched.'),t:[String(x.language||'Code')],u:String(x.html_url)};
+   const np={pushed:new Date(x.pushed_at).getTime(),n:String(x.name),repo:x.name,b:['main'],c:PAL[P.length%PAL.length],d:String(x.description||'A new project, just launched.'),t:[String(x.language||'Code')],u:String(x.html_url)};
    const b=await fetch(gh+'repos/Ramnet-Lab/'+x.name+'/branches?per_page=100');if(b.ok){const names=(await b.json()).map(y=>String(y.name));if(names.length)np.b=names}
-   spawn(np,true);HOME.push(np);toast(np.n+' entered orbit')}
-  buildStations();render();v3info()}catch(e){}}
-// 3D view: "Ramnets Universe", a WebGPU Kerr black hole you can fly around, shown in this top section.
+   P.push(np);toast(np.n+' entered orbit')}
+  v3info()}catch(e){}}
+// 3D view: "Ramnets Universe", a WebGPU Kerr black hole you can fly around, filling the whole page.
 // /universe/ is a build of it; the README says where its source lives and holds its credits.
-// It runs in an iframe, so its full-window engine, keys, pointer lock and audio stay inside this viewport.
-// Every system is 3D: the page's own jump buttons ask the view to travel. Its ?embed=1 mode leaves the mouse
-// wheel alone, so the wheel scrolls this page through the view. On touch screens a swipe belongs to the view,
-// so until the visitor taps it a transparent shield sits on top and swipes scroll the page; touching the page
-// outside the view brings the shield back. Without WebGPU the stage shows a short note instead.
-// Browsers throttle only cross-origin frames, so this same-origin one is told to stop whenever it can't be seen.
+// It runs in a same-origin iframe, so its full-window engine, keys, pointer lock and audio stay inside it.
 // It loads hidden (warm) behind the Engage gate, held paused; Engage resumes and reveals it, and the view then plays
-// its opening scene (a drift into a wormhole that dives into the home system). While the opening plays the head,
-// and controls step aside and a Skip button shows. A build without the opening never says so; then, as before,
-// nothing is hidden.
-// Project cards live in the view's holo HUD (hover a planet for a popup, click it to centre it and open its card);
-// this page shows no card over the view. At home the HUD cards carry this page's curated project data (ramnet:info).
-// Messages for its ?embed=1 mode: we send ramnet:pause, ramnet:resume, ramnet:select {repo} (centre that planet and
-// open its holo card), ramnet:travel {login}, ramnet:home, ramnet:skip (end the opening), ramnet:info {projects}
-// (after ramnet:ready and whenever liveRepos changes the data), ramnet:graph {built} (a newer graph.json) and
-// ramnet:galaxy {systems, built} (this page's count of graph.json, after ramnet:ready and whenever it loads one);
-// it sends ramnet:ready (first frame shown), ramnet:nogpu, ramnet:selected {repo, ...} (a planet picked there: we
-// light its station), ramnet:deselected (its holo card closed), ramnet:nav {href} (an in-page link in a holo card),
-// ramnet:arrived {login} (a trip finished; login is null for the home system), ramnet:zoom {on} (a cockpit screen zoom
-// starts or ends: the head text and Home button fade while on) and ramnet:prologue {phase}
-// (the opening: start, dive, done).
-const V3O=location.origin,V3U='/universe/?embed=1&mode=cockpit&v='+Date.now().toString(36),simEl=document.querySelector('.sim'),stageEl=document.querySelector('.stage'),v3m=document.getElementById('v3m'),coarse=matchMedia('(pointer: coarse)').matches;
-let V3TXT='Eight projects in orbit around a spinning black hole that your GPU ray traces live. Each planet is a project and its moons are branches. '+(coarse?'Tap the view to fly, tap a planet for its holo card; tap outside the view to scroll again.':'Hover a planet in the view for a quick look and click it to centre it and open its holo card (O hides the HUD), or fly with the keys (K shows them).');
-const NOGPU='The 3D view needs WebGPU, which this browser does not offer. Try a recent Chrome, Edge or Safari. The stations and maps below still work.';
-let v3sel=null,engaged=false,v3ok=false,v3ready=false,v3on=false,v3run=false,v3vis=true,v3req=false,v3f=null,v3s=null,v3st='',v3op=null,v3opT=0;
-const v3k=document.getElementById('v3k');
-headP.textContent=V3TXT;
+// its opening scene (a drift into a wormhole that dives into the home system). While the opening plays the Home
+// button steps aside and a Skip button shows. A build without the opening never says so; then nothing is hidden.
+// Without WebGPU the stage shows a short note instead. Project cards live in the view's holo HUD; at home they
+// carry this page's curated project data (ramnet:info).
+// Messages for its ?embed=1 mode: we send ramnet:pause, ramnet:resume, ramnet:home, ramnet:skip (end the opening),
+// ramnet:info {projects} (after ramnet:ready and whenever liveRepos changes the data) and ramnet:graph (the site's
+// graph.json changed: the view loads it again); it sends ramnet:ready (first frame shown), ramnet:nogpu,
+// ramnet:arrived {login} (a trip finished; login is null for the home system), ramnet:zoom {on} (a cockpit screen
+// zoom starts or ends) and ramnet:prologue {phase} (the opening: start, dive, done).
+const V3O=location.origin,V3U='/universe/?embed=1&mode=cockpit&v='+Date.now().toString(36),simEl=document.querySelector('.sim'),stageEl=document.querySelector('.stage'),v3m=document.getElementById('v3m'),v3k=document.getElementById('v3k');
+const NOGPU='The 3D view needs WebGPU, which this browser does not offer. Try a recent Chrome, Edge or Safari.';
+let engaged=false,v3ok=false,v3ready=false,v3on=false,v3req=false,v3f=null,v3op=null,v3opT=0;
 function v3post(type,x){if(v3f&&v3f.contentWindow)v3f.contentWindow.postMessage(Object.assign({type},x),V3O)}
-// the deck's system count for the view's GALAXY screen, shown there at once while it loads graph.json itself
-function v3gal(){const n=GRAPH&&GRAPH.accounts?Object.keys(GRAPH.accounts).length:0;if(v3ready&&n)v3post('ramnet:galaxy',{systems:n,built:GRAPH.built})}
 function v3msg(t){v3m.innerHTML='<span></span>';v3m.firstChild.textContent=t;v3m.hidden=!t}
-// no 3D view on this browser: say so in the stage, and drop the head's claim that the GPU is drawing
-function v3none(){V3TXT='Eight projects in orbit around a spinning black hole. Each planet is a project and its moons are branches. Pick a station below to read about one.';if(sysName==='home')headP.textContent=V3TXT;v3msg(NOGPU)}
-function v3drop(){v3zoom(false);v3ok=v3ready=false;v3pend=null;if(v3op===1)v3opening(false);if(v3f){v3f.remove();if(v3s)v3s.remove();v3f=v3s=null}v3none()}
+function v3drop(){v3zoom(false);v3ok=v3ready=v3on=false;if(v3op===1)v3opening(false);if(v3f){v3f.remove();v3f=null}v3msg(NOGPU)}
 function v3go(){if(!v3ok||v3f||v3req)return;v3req=true;
  fetch(V3U,{method:'HEAD',cache:'no-store'}).then(r=>{if(!r.ok||!v3ok){if(!r.ok)v3msg('The 3D view could not be loaded.');return}
   v3f=document.createElement('iframe');v3f.className='v3f warm';v3f.title='Ramnets Universe: Ramnet Lab in 3D, a spinning black hole you can fly around';
   v3f.allow='autoplay; fullscreen';
-  if(coarse){v3s=document.createElement('div');v3s.className='v3s';v3s.hidden=true;v3s.innerHTML='<span>Tap to fly</span>';
-   v3s.addEventListener('pointerdown',e=>{e.preventDefault();v3s.hidden=true;v3f.focus()})}
-  v3f.addEventListener('load',()=>setTimeout(()=>{if(v3f)v3ready=true},20000),{once:true});
-  v3f.src=V3U;const vig=stageEl.querySelector('.vig');stageEl.insertBefore(v3f,vig);if(v3s)stageEl.insertBefore(v3s,vig)}).catch(()=>{v3msg('The 3D view could not be loaded.')}).finally(()=>{v3req=false})}
-// the view runs only after Engage, once it is ready, and while the top section is on screen; the first
-// ramnet:resume after Engage starts its opening
-function v3sync(){const on=!!v3f&&v3ready&&engaged,run=!!v3f&&v3ready&&v3vis&&engaged,st=[on,run,!!v3f].join();if(st===v3st)return;v3st=st;
- if(v3f){v3f.classList.toggle('on',on);v3f.classList.toggle('warm',!on)}
- if(run!==v3run){v3run=run;v3post(run?'ramnet:resume':'ramnet:pause')}
- if(on===v3on)return;v3on=on;if(v3s)v3s.hidden=!on;if(on){v3msg('');if(v3op===null)setTimeout(()=>{if(v3op===null)v3opening(false)},2500);v3flush()}}
+  v3f.addEventListener('load',()=>setTimeout(()=>{if(v3f&&!v3ready){v3ready=true;v3sync()}},20000),{once:true});
+  v3f.src=V3U;stageEl.insertBefore(v3f,stageEl.querySelector('.vig'))}).catch(()=>{v3msg('The 3D view could not be loaded.')}).finally(()=>{v3req=false})}
+// the view runs once Engage is pressed and it is ready; the first ramnet:resume starts its opening
+function v3sync(){const on=!!v3f&&v3ready&&engaged;if(on===v3on)return;v3on=on;v3f.classList.toggle('on',on);v3f.classList.toggle('warm',!on);v3post(on?'ramnet:resume':'ramnet:pause');
+ if(on){v3msg('');if(v3op===null)setTimeout(()=>{if(v3op===null)v3opening(false)},2500)}}
 // v3op: null until the view says whether it plays an opening (an older build never does), 1 while it plays, 0 after
-// a cockpit screen zoom (ramnet:zoom {on}): the page's title, blurb and Home button fade out so the screen reads cleanly
 function v3zoom(on){simEl.classList.toggle('zoom',!!on)}
-function v3opening(on){const was=v3op;v3op=on?1:0;simEl.classList.toggle('opening',on);v3k.hidden=!on;clearTimeout(v3opT);
- if(on){v3opT=setTimeout(()=>v3opening(false),90000);return}if(was!==0)v3flush()}
-function v3flush(){if(!v3on||v3op===1)return;if(v3pend){const m=v3pend;v3pend=v3sel=null;v3post(m.type,m.login?{login:m.login}:undefined)}else if(v3sel&&sysName==='home'){v3post('ramnet:select',{repo:v3sel});v3sel=null}}
-// a station pick asks the view to centre that planet; until the view is up and past its opening the pick waits in v3sel
-function v3pick(){const p=P[sel];if(sysName!=='home'||!p)return;v3sel=p.repo;v3flush()}
+function v3opening(on){v3op=on?1:0;simEl.classList.toggle('opening',on);v3k.hidden=!on;clearTimeout(v3opT);if(on)v3opT=setTimeout(()=>v3opening(false),90000)}
 // the curated project data for the holo cards at home; a project with no public repository shows as classified
 const CONTACT='https://github.com/Ramnet-Lab';
-function v3info(){if(!v3ready)return;v3post('ramnet:info',{projects:HOME.map(p=>{const c=!p.u;return{repo:p.repo,name:p.n,desc:c?'':p.d,stack:c?[]:p.t.slice(),status:c?'Active, clearance required':actText(p),branches:c?[]:p.b.slice(),classified:c,color:c?'#ff3b47':p.c,links:c?[{label:'Contact Ramnet Lab →',href:CONTACT}]:[{label:'Code on GitHub →',href:p.u}]}})})}
+function v3info(){if(!v3ready)return;v3post('ramnet:info',{projects:P.map(p=>{const c=!p.u;return{repo:p.repo,name:p.n,desc:c?'':p.d,stack:c?[]:p.t.slice(),status:c?'Active, clearance required':actText(p),branches:c?[]:p.b.slice(),classified:c,color:c?'#ff3b47':p.c,links:c?[{label:'Contact Ramnet Lab →',href:CONTACT}]:[{label:'Code on GitHub →',href:p.u}]}})})}
+// the gate's Engage click is the user activation that lets the 3D view's music start
+{const gate=document.getElementById('gate');document.getElementById('engage').addEventListener('click',e=>{e.stopPropagation();if(engaged)return;engaged=true;gate.classList.add('off');v3go();v3sync()})}
 v3k.addEventListener('click',e=>{e.stopPropagation();v3post('ramnet:skip')});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&v3op===1)v3post('ramnet:skip')});
-homeB.addEventListener('click',e=>{e.stopPropagation();travel('home')});
+homeB.addEventListener('click',e=>{e.stopPropagation();if(!v3on||sysName==='home')return;v3zoom(false);v3post('ramnet:home');toast('Heading home…')});
 addEventListener('message',e=>{if(!v3f||e.source!==v3f.contentWindow||e.origin!==V3O)return;const d=e.data||{};
- if(d.type==='ramnet:ready'){v3ready=true;gcalOk();if(!(engaged&&v3vis))v3post('ramnet:pause');v3info();v3gal()}else if(d.type==='ramnet:nogpu')v3drop();
+ if(d.type==='ramnet:ready'){v3ready=true;gcalOk();if(!engaged)v3post('ramnet:pause');v3info();v3sync()}else if(d.type==='ramnet:nogpu')v3drop();
  else if(d.type==='ramnet:prologue'){if(d.phase==='start'||d.phase==='dive')v3opening(true);else if(d.phase==='done')v3opening(false)}
  else if(d.type==='ramnet:zoom')v3zoom(d.on===true);
- else if(d.type==='ramnet:arrived'){v3zoom(false);const l=typeof d.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(d.login)?d.login:null,k=l&&l.toLowerCase()!==ROOTL.toLowerCase()?'acct:'+l:'home';
-  VISITED.add(k==='home'?ROOTL:l);if(k!==sysName){sysName=k;sysText()}}
- else if(d.type==='ramnet:selected'&&typeof d.repo==='string'){if(sysName!=='home')return;const i=P.findIndex(p=>p.repo===d.repo);if(i>=0){if(i!==sel){sel=i;mapFocus=i}hi=i;render()}else{hi=-1;hiSync()}}
- else if(d.type==='ramnet:deselected'){hi=-1;hiSync()}
- else if(d.type==='ramnet:nav'&&typeof d.href==='string'&&/^#[A-Za-z][\w-]*$/.test(d.href)){const t=document.getElementById(d.href.slice(1));if(t)t.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}});
-// touch: the visitor touched the page outside the view (events over the iframe never reach it): re-arm the shield and take the keyboard back
-const v3out=e=>{if(v3on&&v3s&&v3s.hidden&&e.target!==v3s){v3s.hidden=false;if(document.activeElement===v3f)v3f.blur()}};
-addEventListener('pointermove',v3out,{passive:true});addEventListener('pointerdown',v3out,true);
-new IntersectionObserver(es=>{v3vis=es[es.length-1].isIntersecting;if(!v3vis&&v3f&&document.activeElement===v3f)v3f.blur()}).observe(stageEl);
-(async()=>{let a=null;try{a=navigator.gpu&&await navigator.gpu.requestAdapter()}catch(err){}if(!a){v3none();return}v3ok=true;v3go()})();
+ else if(d.type==='ramnet:arrived'){v3zoom(false);const l=typeof d.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(d.login)?d.login:null,k=l&&l.toLowerCase()!==ROOTL.toLowerCase()?'acct:'+l:'home';if(k!==sysName){sysName=k;sysText()}}});
+// a new build of the site's graph.json (its ETag or date changes): the view loads it again. A HEAD request, so the page never downloads the graph itself
+let gTag=null;setInterval(()=>{if(document.hidden||!v3ready)return;fetch('/graph.json',{method:'HEAD',cache:'no-cache'}).then(r=>{const t=r.ok&&(r.headers.get('etag')||r.headers.get('last-modified'));if(!t)return;if(gTag&&t!==gTag)v3post('ramnet:graph');gTag=t}).catch(()=>{})},120000);
+(async()=>{let a=null;try{a=navigator.gpu&&await navigator.gpu.requestAdapter()}catch(err){}if(!a){v3msg(NOGPU);return}v3ok=true;v3go()})();
 liveRepos();
-render();requestAnimationFrame(loop);
 }
-</script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module">
-// Galaxy map renderer (WebGL via three.js). The 2D canvas on top keeps labels, selection and hot links.
-import * as THREE from 'three';
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
-import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
-import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-try{
-const wrap=document.querySelector('.galwrap'),top=document.getElementById('gal'),cv=document.createElement('canvas');
-cv.setAttribute('aria-hidden','true');cv.style.pointerEvents='none';wrap.insertBefore(cv,top);
-const R=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});R.setClearColor(0x02040a,1);R.outputColorSpace=THREE.LinearSRGBColorSpace;
-const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,-10,10),comp=new EffectComposer(R);
-comp.addPass(new RenderPass(scene,cam));const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.7,.5,.25);comp.addPass(bloom);
-const add={transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending};
-const U={uZ:{value:1},uZs:{value:1},uDpr:{value:1},uMul:{value:1}};
-const starM=new THREE.ShaderMaterial({...add,uniforms:U,vertexShader:`uniform float uZ,uZs,uDpr,uMul;attribute vec3 aCol;attribute float aR,aNN,aBr,aBh;varying vec3 vCol;varying float vBh,vBr;
-void main(){vCol=aCol;vBh=aBh;vBr=aBr;float r=min(aR*1.3*uZs*uMul,max(1.,aNN*uZ*.3));gl_PointSize=clamp(r*5.,3.,120.)*uDpr;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-fragmentShader:`varying vec3 vCol;varying float vBh,vBr;void main(){vec2 p=gl_PointCoord*2.-1.;float d=length(p);if(d>1.)discard;
-float core=smoothstep(.15,.04,d),glow=exp(-d*d*10.)*(.3+.7*vBr);vec3 c=vCol*glow*1.3+vec3(1.,.97,.92)*core*(.55+.45*vBr);
-if(vBh>.5){float hole=smoothstep(.17,.13,d),ring=exp(-pow((d-.2)*22.,2.));c=vec3(1.,.66,.33)*(ring*1.6+glow*.6)*(1.-hole);}gl_FragColor=vec4(c,1.);}`});
-const dustM=new THREE.ShaderMaterial({...add,uniforms:U,vertexShader:`uniform float uZ,uDpr;attribute vec3 aCol;attribute float aS,aA;varying vec3 vCol;varying float vA;
-void main(){vCol=aCol;vA=aA;gl_PointSize=clamp(aS*uZ,1.,256.)*uDpr;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-fragmentShader:`varying vec3 vCol;varying float vA;void main(){vec2 p=gl_PointCoord*2.-1.;float d=dot(p,p);if(d>1.)discard;gl_FragColor=vec4(vCol*vA*exp(-d*4.),1.);}`});
-U.uT={value:0};U.uRes={value:new THREE.Vector2(1,1)};
-const moonM=new THREE.ShaderMaterial({...add,uniforms:U,vertexShader:`uniform float uZ,uZs,uDpr,uMul,uT;uniform vec2 uRes;attribute vec3 aCol;attribute float aR,aNN,aK,aPh;varying vec3 vCol;
-void main(){vCol=aCol;float r=min(aR*1.3*uZs*uMul,max(1.,aNN*uZ*.3)),orr=r*1.7+aK*r*.5,an=uT*(.5/(1.+aK*.25))+aK*2.4+aPh;
-vec4 c=projectionMatrix*modelViewMatrix*vec4(position,1.);c.xy+=vec2(cos(an),-sin(an)*.55)*orr*2./uRes;gl_Position=c;gl_PointSize=max(1.5,r*.34)*uDpr;}`,
-fragmentShader:`varying vec3 vCol;void main(){vec2 p=gl_PointCoord*2.-1.;float d=dot(p,p);if(d>1.)discard;gl_FragColor=vec4(vCol*(1.-d*.6),1.);}`});
-const lineM=new THREE.LineBasicMaterial({...add,vertexColors:true});
-const stars=new THREE.Points(new THREE.BufferGeometry(),starM),dust=new THREE.Points(new THREE.BufferGeometry(),dustM),lines=new THREE.LineSegments(new THREE.BufferGeometry(),lineM);
-const moons=new THREE.Points(new THREE.BufferGeometry(),moonM);scene.add(dust,lines,stars,moons);for(const o of[stars,dust,lines,moons])o.frustumCulled=false;
-let ver=-1,n0=0,w0=0,h0=0,d0=0,fr=0;
-const rnd=s=>{let x=s>>>0||1;return()=>((x=Math.imul(x^x>>>15,2246822519)^Math.imul(x^x>>>13,3266489917),(x>>>0)/4294967296))},hs=t=>{let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return h},gs=r=>Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(6.2832*r());
-function build(S){const{GN,GE,GL,GMUT,piv}=S,N=GN.length,ix=new Map(GN.map((n,i)=>[n,i]));
- const sg=stars.geometry;sg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));sg.setAttribute('aCol',new THREE.BufferAttribute(new Float32Array(N*3),3));
- for(const[k,f]of[['aR',n=>n.r],['aNN',n=>n.nn||.02],['aBr',n=>n.br===undefined?.7:n.br],['aBh',n=>n.bh?1:0]])sg.setAttribute(k,new THREE.BufferAttribute(Float32Array.from(GN,f),1));
- // dust and haze along the arms: faint motes scattered round every system, a soft haze on each, a glowing bulge at the core
- const D=[];for(const n of GN){if(n.sp)continue;const r=rnd(hs('d:'+n.id)),c=S.col(n),sd=Math.min(Math.max(n.nn||.02,.008),.03);
-  D.push([n,0,0,sd*5,c.map(v=>v*.5+.2),.03]);for(let k=0;k<7;k++)D.push([n,gs(r)*sd*1.6,gs(r)*sd*1.6,.004+r()*.006,c.map(v=>v*.6+.3),.15+r()*.25])}
- if(piv){D.push([piv,0,0,.5,[1,.75,.45],.09]);D.push([piv,0,0,.2,[1,.88,.7],.16])}
- const dg=dust.geometry,M=D.length,dp=new Float32Array(M*3),dc=new Float32Array(M*3),ds=new Float32Array(M),da=new Float32Array(M);
- D.forEach((d,i)=>{dc.set(d[4],i*3);ds[i]=d[3];da[i]=d[5]});dg.setAttribute('position',new THREE.BufferAttribute(dp,3));dg.setAttribute('aCol',new THREE.BufferAttribute(dc,3));dg.setAttribute('aS',new THREE.BufferAttribute(ds,1));dg.setAttribute('aA',new THREE.BufferAttribute(da,1));dust.userData.D=D;
- const Mo=[],hex=h=>{const v=parseInt((h||'#c9c3dd').slice(1),16);return[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]};GN.forEach((n,i)=>S.tops(n).forEach((p,k)=>Mo.push([i,k,n,hex(S.lc[p.lang])])));
- const mg=moons.geometry,MN=Mo.length;mg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(MN*3),3));mg.setAttribute('aCol',new THREE.BufferAttribute(Float32Array.from(Mo.flatMap(m=>m[3])),3));
- for(const[k,f]of[['aK',m=>m[1]],['aPh',m=>m[2].ph||0],['aR',m=>m[2].r],['aNN',m=>m[2].nn||.02]])mg.setAttribute(k,new THREE.BufferAttribute(Float32Array.from(Mo,f),1));moons.userData.ix=Int32Array.from(Mo,m=>m[0]);
- const L=[],push=(i,j,c)=>L.push(i,j,c);for(const[i,j]of GE){if(i>j||!GMUT.has(i+'|'+j))continue;push(i,j,[.022,.015,.008])}
- const E=L.length/3,lp=new Float32Array(E*6),lc=new Float32Array(E*6),li=new Int32Array(E*2);for(let e=0;e<E;e++){li[e*2]=L[e*3];li[e*2+1]=L[e*3+1];lc.set(L[e*3+2],e*6);lc.set(L[e*3+2],e*6+3)}
- const lg=lines.geometry;lg.setAttribute('position',new THREE.BufferAttribute(lp,3));lg.setAttribute('color',new THREE.BufferAttribute(lc,3));lines.userData.li=li;n0=N}
-function place(S){const GN=S.GN,sp=stars.geometry.attributes.position.array;GN.forEach((n,i)=>{sp[i*3]=n.wx??n.x;sp[i*3+1]=-(n.wy??n.y)});stars.geometry.attributes.position.needsUpdate=true;
- const dp=dust.geometry.attributes.position.array;dust.userData.D.forEach((d,i)=>{dp[i*3]=(d[0].wx??d[0].x)+d[1];dp[i*3+1]=-((d[0].wy??d[0].y)+d[2])});dust.geometry.attributes.position.needsUpdate=true;
- const mp=moons.geometry.attributes.position.array,mi=moons.userData.ix;for(let e=0;e<mi.length;e++){const n=GN[mi[e]];mp[e*3]=n.wx??n.x;mp[e*3+1]=-(n.wy??n.y)}moons.geometry.attributes.position.needsUpdate=true;
- const lp=lines.geometry.attributes.position.array,li=lines.userData.li;for(let e=0;e<li.length;e++){const n=GN[li[e]];lp[e*3]=n.wx??n.x;lp[e*3+1]=-(n.wy??n.y)}lines.geometry.attributes.position.needsUpdate=true}
-function tint(S){const a=stars.geometry.attributes.aCol;S.GN.forEach((n,i)=>a.array.set(S.col(n),i*3));a.needsUpdate=true}
-window.GalGL={ok:true,frame(S){if(S.ver!==ver||S.GN.length!==n0){build(S);place(S);tint(S);ver=S.ver}else if(S.mov)place(S);if(++fr%60===0)tint(S);
- if(S.GW!==w0||S.GHt!==h0||S.dpr!==d0){w0=S.GW;h0=S.GHt;d0=S.dpr;R.setPixelRatio(S.dpr);R.setSize(w0,h0,false);comp.setPixelRatio(S.dpr);comp.setSize(w0,h0);cv.style.width=cv.style.height='100%'}
- const hw=S.GW/2/S.Z,hh=S.GHt/2/S.Z;cam.left=S.gc.x-hw;cam.right=S.gc.x+hw;cam.top=-S.gc.y+hh;cam.bottom=-S.gc.y-hh;cam.updateProjectionMatrix();
- U.uZ.value=S.Z;U.uZs.value=S.zs;U.uDpr.value=S.dpr;U.uMul.value=S.mul;U.uT.value=S.t;U.uRes.value.set(S.GW,S.GHt);comp.render()}};
-}catch(e){console.warn('galaxy WebGL off',e)}
 </script>
 </body>
 </html>
