@@ -1,4 +1,4 @@
-import{t as e}from"./icons-BXR5xDgB.js";var t=`
+import{t as e}from"./icons-C-W17uA-.js";var t=`
 .ru-fall { position: absolute; inset: 0; background: #000; color: #f2f1ee; padding: 72px 120px; overflow: auto; font-family: 'Barlow', sans-serif;
 	--ink: #f2f1ee; --ink2: rgba(242,241,238,.62); --ink3: rgba(242,241,238,.38); --hair: rgba(255,255,255,.14); }
 .ru-fall * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -12,6 +12,6 @@ import{t as e}from"./icons-BXR5xDgB.js";var t=`
 .ru-fall a.it span { font: 400 14px/20px 'Barlow', sans-serif; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ru-fall a.it:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
 @media (max-width: 767px) { .ru-fall { padding: 40px 20px; } .ru-fall .cols { grid-template-columns: 1fr; } .ru-fall a.it { grid-template-columns: 1fr; gap: 2px; } }
-`;function n(n,r){if(!document.getElementById(`ru-fall-css`)){let e=document.createElement(`style`);e.id=`ru-fall-css`,e.textContent=t,document.head.appendChild(e)}let i=t=>`<a class="it" href="${e(t.url||t.html_url)}" rel="noopener"><b>${e(t.name)}</b><span>${e(t.description||``)}</span></a>`,a=r.repos||[],o=document.createElement(`div`);return o.className=`ru-fall`,o.innerHTML=`<h1>Ramnets Universe</h1>
+`;function n(n,r){if(!document.getElementById(`ru-fall-css`)){let e=document.createElement(`style`);e.id=`ru-fall-css`,e.textContent=t,document.head.appendChild(e)}let i=t=>`<a class="it" href="${e(t.url||t.html_url)}" rel="noopener"><b>${e(t.name)}</b><span>${e(t.description||``)}</span></a>`,a=(r.repos||[]).filter(e=>!e.special),o=document.createElement(`div`);return o.className=`ru-fall`,o.innerHTML=`<h1>Ramnets Universe</h1>
 <p class="why">This black hole is traced live on your graphics card and needs <b>WebGPU</b>: current Chrome, Edge or Safari. Every project is listed below.</p>
 <div class="cols"><div><h2>Original work</h2>${a.filter(e=>!e.fork).map(i).join(``)}</div><div><h2>Forks</h2>${a.filter(e=>e.fork).map(i).join(``)}</div></div>`,n.appendChild(o),o}export{n as renderFallback};
