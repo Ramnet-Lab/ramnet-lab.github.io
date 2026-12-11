@@ -160,6 +160,10 @@ const gateEl=document.getElementById('gate'),shipsEl=document.getElementById('sh
 try{const s=localStorage.getItem('rl:ship');if(shipIn.some(i=>i.value===s))ship=s}catch(e){}
 for(const i of shipIn){i.checked=i.value===ship;i.addEventListener('change',()=>{if(!i.checked)return;ship=i.value;try{localStorage.setItem('rl:ship',ship)}catch(e){}shipLd();v3post('ramnet:ship',{ship})})}
 function shipLd(id,on){for(const i of shipIn)i.parentNode.classList.toggle('ld',!!on&&i.value===id)}
+// the view's answer: 'loading' marks the option. A 'ready' for another ship than the last 'loading' means that load failed and the view kept
+// its ship: the picker follows it, but rl:ship keeps the visitor's choice for the next visit. A 'ready' with no 'loading' before it changes nothing
+let shipReq=null;function shipMsg(d){if(d.state==='loading'){shipReq=d.ship;shipLd(d.ship,true);return}
+ if(shipReq&&d.ship!==shipReq){const i=shipIn.find(i=>i.value===d.ship);if(i){ship=d.ship;i.checked=true}}shipReq=null;shipLd()}
 function shipsOn(on){shipsEl.hidden=!on;gateEl.classList.toggle('hs',on)}
 let engaged=false,v3ok=false,v3ready=false,v3on=false,v3req=false,v3f=null,v3op=null,v3opT=0;
 function v3post(type,x){if(v3f&&v3f.contentWindow)v3f.contentWindow.postMessage(Object.assign({type},x),V3O)}
@@ -188,7 +192,7 @@ homeB.addEventListener('click',e=>{e.stopPropagation();if(!v3on||sysName==='home
 addEventListener('message',e=>{if(!v3f||e.source!==v3f.contentWindow||e.origin!==V3O)return;const d=e.data||{};
  if(d.type==='ramnet:ready'){v3ready=true;gcalOk();if(!engaged)v3post('ramnet:pause');v3post('ramnet:ship',{ship});v3info();v3sync()}else if(d.type==='ramnet:nogpu')v3drop();
  else if(d.type==='ramnet:prologue'){if(d.phase==='start'||d.phase==='dive')v3opening(true);else if(d.phase==='done')v3opening(false)}
- else if(d.type==='ramnet:ship')shipLd(d.ship,d.state==='loading');
+ else if(d.type==='ramnet:ship')shipMsg(d);
  else if(d.type==='ramnet:zoom')v3zoom(d.on===true);
  else if(d.type==='ramnet:arrived'){v3zoom(false);const l=typeof d.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(d.login)?d.login:null,k=l&&l.toLowerCase()!==ROOTL.toLowerCase()?'acct:'+l:'home';if(k!==sysName){sysName=k;sysText()}}});
 // a new build of the site's graph.json (its ETag or date changes): the view loads it again. A HEAD request, so the page never downloads the graph itself
