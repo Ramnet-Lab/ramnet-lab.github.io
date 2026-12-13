@@ -183,12 +183,12 @@ function shipsOn(on){shipsEl.hidden=!on;gateEl.classList.toggle('hs',on)}
 // request the session. A view not ready at the click gets the message at its ramnet:ready, and then asks for a click of its own.
 // An Engage that comes while the headset check is still running, with the stored choice on, sends it once the check finds a headset with the binding.
 // The view answers ramnet:vr {state:'on'|'off'|'click'|'failed'|'unsupported',message?}: the status line under the option, and a toast once engaged
-const vrEl=document.getElementById('vr'),vrIn=document.getElementById('vr-in'),vrHint=document.getElementById('vr-hint'),vrSt=document.getElementById('vr-st');let vrWant=false,vrUp=false,vrPend=false,vrBusy=0,vrLate=false;
+const vrEl=document.getElementById('vr'),vrIn=document.getElementById('vr-in'),vrHint=document.getElementById('vr-hint'),vrSt=document.getElementById('vr-st');let vrWant=false,vrUp=false,vrPend=false,vrBusy=false,vrLate=false,vrSeq=0;
 const VRHINT=/OculusBrowser/.test(navigator.userAgent)?'VR needs Quest Browser 156 or later, with WebGPU in WebXR turned on.':'VR needs Chrome or Edge on Windows, with chrome://flags/#webxr-webgpu-binding turned on.';
 try{vrWant=localStorage.getItem('rl:vr')==='1'}catch(e){}
 vrIn.addEventListener('change',()=>{vrWant=vrIn.checked;try{localStorage.setItem('rl:vr',vrWant?'1':'0')}catch(e){}});
-async function vrCheck(){let h=false;vrBusy++;try{h=await navigator.xr.isSessionSupported('immersive-vr')===true}catch(e){}vrBusy--;const b=typeof XRGPUBinding==='function';
- vrEl.hidden=!h;gateEl.classList.toggle('hv',h);vrIn.disabled=!b;vrIn.checked=b&&vrWant;vrHint.textContent=h&&!b?VRHINT:'';if(vrLate&&!vrBusy){vrLate=false;if(h&&b)vrSend()}}
+async function vrCheck(){let h=false;const n=++vrSeq;vrBusy=true;try{h=await navigator.xr.isSessionSupported('immersive-vr')===true}catch(e){}if(n!==vrSeq)return;vrBusy=false;const b=typeof XRGPUBinding==='function';
+ vrEl.hidden=!h;gateEl.classList.toggle('hv',h);vrIn.disabled=!b;vrIn.checked=b&&vrWant;vrHint.textContent=h&&!b?VRHINT:'';if(vrLate){vrLate=false;if(h&&b)vrSend()}}
 function vrSend(){if(vrUp)v3post('ramnet:vr',{enter:true});else vrPend=true}
 if(navigator.xr){vrCheck();if(navigator.xr.addEventListener)navigator.xr.addEventListener('devicechange',vrCheck)}
 function vrMsg(d){const m=typeof d.message==='string'?d.message.slice(0,140):'',s=d.state,t=s==='on'?'VR is running in the headset.':s==='off'?'VR ended.':s==='click'?'Click Enter VR in the view.':s==='failed'?'VR could not start'+(m?': '+m:'.'):s==='unsupported'?VRHINT:null;
