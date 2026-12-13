@@ -24,6 +24,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--hot);outline-offset
 .ctl button:hover{background:rgba(255,154,60,.18);border-color:#ff9a3c}
 .toast{position:absolute;left:50%;top:22%;z-index:2;transform:translateX(-50%);background:var(--panel);border:1px solid rgba(255,154,60,.5);color:#ffe2c4;padding:8px 18px;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
+/* a VR message can be long (an error, or the hint with its flag address): it wraps and stays inside the window */
+.toast.w{white-space:normal;width:max-content;max-width:calc(100vw - 32px);text-align:center;text-wrap:balance;overflow-wrap:anywhere}
 .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.5))}
 .v3f{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
 .v3f.warm{visibility:visible;transition:none;pointer-events:none}
@@ -131,7 +133,7 @@ const P=[
 {n:'ARES',repo:'ARES',b:['x','x'],c:'#ff3b47',d:'Classified.',t:[],u:''},
 {n:'KCX',repo:'KCX',b:['main','feat/contract-bidding','feat/service-contracts'],c:'#35c9a5',d:'Kestrel Commodities Exchange: a player-driven market for Star Citizen that fuses per-terminal price data and charts with a player order board, plus a bazaar for ships and crafted goods.',t:['Market data','Order book','Auctions'],u:'https://github.com/Ramnet-Lab/KCX'}];
 const toastEl=document.getElementById('toast');let toastT=0;
-function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2200)}
+function toast(m,w){toastEl.textContent=m;toastEl.classList.toggle('w',!!w);toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),w?6000:2200)}
 // the gate's calibration line settles once the view behind it has drawn its first frame
 function gcalOk(){const c=document.getElementById('gcal');if(c.classList.contains('ok'))return;c.classList.add('ok');c.querySelector('.calt').textContent='Aligned with the wormhole'}
 // the 3D view says which system it shows (ramnet:arrived); the hidden head names it for screen readers, and Home shows away from home
@@ -179,16 +181,18 @@ function shipsOn(on){shipsEl.hidden=!on;gateEl.classList.toggle('hs',on)}
 // localStorage rl:vr. The view draws VR only through WebXR's WebGPU binding, so without XRGPUBinding the option is greyed out with a hint.
 // With it on, the Engage click itself posts ramnet:vr {enter:true}: the click's activation reaches the same-origin view, which needs it to
 // request the session. A view not ready at the click gets the message at its ramnet:ready, and then asks for a click of its own.
+// An Engage that comes while the headset check is still running, with the stored choice on, sends it once the check finds a headset with the binding.
 // The view answers ramnet:vr {state:'on'|'off'|'click'|'failed'|'unsupported',message?}: the status line under the option, and a toast once engaged
-const vrEl=document.getElementById('vr'),vrIn=document.getElementById('vr-in'),vrHint=document.getElementById('vr-hint'),vrSt=document.getElementById('vr-st');let vrWant=false,vrUp=false,vrPend=false;
+const vrEl=document.getElementById('vr'),vrIn=document.getElementById('vr-in'),vrHint=document.getElementById('vr-hint'),vrSt=document.getElementById('vr-st');let vrWant=false,vrUp=false,vrPend=false,vrBusy=0,vrLate=false;
 const VRHINT=/OculusBrowser/.test(navigator.userAgent)?'VR needs Quest Browser 156 or later, with WebGPU in WebXR turned on.':'VR needs Chrome or Edge on Windows, with chrome://flags/#webxr-webgpu-binding turned on.';
 try{vrWant=localStorage.getItem('rl:vr')==='1'}catch(e){}
 vrIn.addEventListener('change',()=>{vrWant=vrIn.checked;try{localStorage.setItem('rl:vr',vrWant?'1':'0')}catch(e){}});
-async function vrCheck(){let h=false;try{h=await navigator.xr.isSessionSupported('immersive-vr')===true}catch(e){}const b=typeof XRGPUBinding==='function';
- vrEl.hidden=!h;gateEl.classList.toggle('hv',h);vrIn.disabled=!b;vrIn.checked=b&&vrWant;vrHint.textContent=h&&!b?VRHINT:''}
+async function vrCheck(){let h=false;vrBusy++;try{h=await navigator.xr.isSessionSupported('immersive-vr')===true}catch(e){}vrBusy--;const b=typeof XRGPUBinding==='function';
+ vrEl.hidden=!h;gateEl.classList.toggle('hv',h);vrIn.disabled=!b;vrIn.checked=b&&vrWant;vrHint.textContent=h&&!b?VRHINT:'';if(vrLate&&!vrBusy){vrLate=false;if(h&&b)vrSend()}}
+function vrSend(){if(vrUp)v3post('ramnet:vr',{enter:true});else vrPend=true}
 if(navigator.xr){vrCheck();if(navigator.xr.addEventListener)navigator.xr.addEventListener('devicechange',vrCheck)}
 function vrMsg(d){const m=typeof d.message==='string'?d.message.slice(0,140):'',s=d.state,t=s==='on'?'VR is running in the headset.':s==='off'?'VR ended.':s==='click'?'Click Enter VR in the view.':s==='failed'?'VR could not start'+(m?': '+m:'.'):s==='unsupported'?VRHINT:null;
- if(t===null)return;vrSt.textContent=t===vrHint.textContent?'':t;if(engaged)toast(t)}
+ if(t===null)return;vrSt.textContent=t===vrHint.textContent?'':t;if(engaged)toast(t,1)}
 let engaged=false,v3ok=false,v3ready=false,v3on=false,v3req=false,v3f=null,v3op=null,v3opT=0;
 function v3post(type,x){if(v3f&&v3f.contentWindow)v3f.contentWindow.postMessage(Object.assign({type},x),V3O)}
 function v3msg(t){v3m.innerHTML='<span></span>';v3m.firstChild.textContent=t;v3m.hidden=!t}
@@ -209,7 +213,7 @@ function v3opening(on){v3op=on?1:0;simEl.classList.toggle('opening',on);v3k.hidd
 const CONTACT='https://github.com/Ramnet-Lab';
 function v3info(){if(!v3ready)return;v3post('ramnet:info',{projects:P.map(p=>{const c=!p.u;return{repo:p.repo,name:p.n,desc:c?'':p.d,stack:c?[]:p.t.slice(),status:c?'Active, clearance required':actText(p),branches:c?[]:p.b.slice(),classified:c,color:c?'#ff3b47':p.c,links:c?[{label:'Contact Ramnet Lab →',href:CONTACT}]:[{label:'Code on GitHub →',href:p.u}]}})})}
 // the gate's Engage click is the user activation that lets the 3D view's music start
-{const gate=document.getElementById('gate');document.getElementById('engage').addEventListener('click',e=>{e.stopPropagation();if(engaged)return;engaged=true;gate.classList.add('off');v3go();v3sync();if(!vrEl.hidden&&vrIn.checked&&!vrIn.disabled){if(vrUp)v3post('ramnet:vr',{enter:true});else vrPend=true}})}
+{const gate=document.getElementById('gate');document.getElementById('engage').addEventListener('click',e=>{e.stopPropagation();if(engaged)return;engaged=true;gate.classList.add('off');v3go();v3sync();if(!vrEl.hidden&&vrIn.checked&&!vrIn.disabled)vrSend();else if(vrBusy&&vrWant)vrLate=true})}
 v3k.addEventListener('click',e=>{e.stopPropagation();v3post('ramnet:skip')});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&v3op===1)v3post('ramnet:skip')});
 homeB.addEventListener('click',e=>{e.stopPropagation();if(!v3on||sysName==='home')return;v3zoom(false);v3post('ramnet:home');toast('Heading home…')});
